@@ -40,5 +40,20 @@ IA forte contre IA forte, 80 parties par variante, 100 ms par décision.
 | plafonné à 1 | 7,9 | 74 % | 4,1 | 34 % |
 
 - Le péage rend la première moitié de partie plus décisive (54 % → 66-74 %) sans creuser franchement les écarts finaux : effet boule de neige modéré. Les trois dosages ne se distinguent pas à cet effectif (écart-type ≈ 6 points).
-- Avantage au second joueur (~70 % de victoires) dans toutes les variantes, péage ou non : défaut de la règle de base, probablement lié au dernier coup sans réponse. À corriger.
+- Avantage au second joueur (~70 % de victoires) dans toutes les variantes, péage ou non : défaut de la règle de base, lié au dernier coup sans réponse. Corrigé, voir ci-dessous.
 - Avec péage complet, forte bat moyenne 32 fois sur 40.
+
+## Ordre de jeu : mesures du 12/12/2026
+
+IA forte contre IA forte, 100 parties par ligne, 100 ms par décision. Écart-type ≈ 5 points.
+
+| Ordre | Péage | Bonus 1er joueur | 1er joueur gagne |
+|---|---|---|---|
+| alterné | complet | 0 | 35 % |
+| alterné | complet | +1 pièce | 44 % |
+| alterné | complet | +2 pièces | 36 % |
+| serpentin | complet | 0 | 51 % |
+| serpentin | sans | 0 | 53 % |
+
+Le serpentin (A B B A A B…, le premier joueur joue la dernière carte) supprime l'avantage ; les pièces en plus ne le font pas.
+Le serpentin est la règle du jeu depuis cette mesure. Non mesuré à 3 joueurs.

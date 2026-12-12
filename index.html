@@ -112,6 +112,7 @@ th{font-weight:600;color:var(--dim)}
     <p>Chacun pose 3 colons au Port, au centre de l'île Cœur, et reçoit 12 pièces à deux joueurs ou 10 à trois. Chaque joueur dispose de 14 colons et de 3 comptoirs.</p>
     <h3>Tour de jeu</h3>
     <p>Prends une carte de la rangée et paie son prix : 0, 1, 1, 2, 2 ou 3 pièces selon sa position. Applique son action, puis garde la carte pour sa marchandise. La rangée glisse vers la gauche et une nouvelle carte arrive à droite.</p>
+    <p>On joue en serpentin : A, B, puis B, A, puis A, B, et ainsi de suite (à trois : A, B, C, puis C, B, A). Chacun joue donc deux cartes d'affilée à chaque changement de tour, et le premier joueur joue la toute dernière carte.</p>
     <h3>Péage</h3>
     <p id="tollrule">Chaque marchandise vient d'une île : le bois de Brume, les épices de Cœur, les perles de Corail, le sel de Sable. L'ambre n'a pas d'île. Quand tu achètes une carte, les pièces vont au joueur qui contrôle l'île d'origine au moment de l'achat. Si tu la contrôles, tu te paies toi-même. Si personne ne la contrôle, ou pour l'ambre, elles vont à la banque. Sans péage, tout va à la banque.</p>
   </div>
@@ -198,6 +199,7 @@ function newGame(nAI,level,toll){
     players:PL.slice(0,n).map((d,j)=>({name:d.name,ai:j>0,coins:n===2?12:10,goods:Object.fromEntries(GK.map(g=>[g,0])),supply:11,cities:3,picks:0})),
     units:R.map(()=>Array(n).fill(3*0)),city:R.map(()=>Array(n).fill(0)),
     deck:shuffle(SPEC.map(([c,g],id)=>mk(c,g,id))),market:[],ui:{mode:'pick'}};
+  G.first=G.cur;G.order='snake';
   G.units[START]=Array(n).fill(3);
   G.market=G.deck.splice(0,6);
   G.log.unshift({t:`Nouvelle partie. <b>${G.players[G.cur].name}</b> commence.`});
@@ -225,6 +227,9 @@ function targets(s,p,k,src,rem){
     else for(let r=0;r<NR;r++)if(r!==src&&D[src][r]<=rem)o.push(r)}
   return o;
 }
+/* Joueur au trait après t cartes jouées. s.order : 'alt' (A B A B…) ou 'snake' (A B B A A B…). */
+const played=s=>s.players.reduce((a,P)=>a+P.picks,0);
+function seat(s,t=played(s)){const n=s.n,r=Math.floor(t/n),k=t%n;return ((s.first||0)+(s.order==='snake'&&r%2?n-1-k:k))%n}
 function strictMax(vals){let best=-1,bv=0,tie=false;vals.forEach((v,p)=>{if(v>bv){bv=v;best=p;tie=false}else if(v===bv&&v>0)tie=true});return tie?-1:best}
 function scoreAll(s){
   const own=R.map((_,r)=>strictMax(s.units[r].map((u,p)=>u+s.city[r][p])));
@@ -310,7 +315,7 @@ function forOptions(s,p,cb){
 }
 /* Valeur pour p après la meilleure réponse gloutonne du joueur suivant, sur la rangée privée de la carte i. */
 function replyValue(s,p,i){
-  const q=(p+1)%s.n;
+  const q=seat(s);
   if(s.players[q].picks>=s.target)return evalS(s,p);
   const saved=s.market;s.market=saved.filter((_,j)=>j!==i);
   let bq=-1e9,vp=evalS(s,p);
@@ -330,12 +335,12 @@ function greedyPlan(s,p,noise){
 function rollout(c,p,i){
   c.market.splice(i,1);shuffle(c.deck);
   if(c.deck.length)c.market.push(c.deck.shift());
-  let cur=(p+1)%c.n;
+  let cur=seat(c);
   while(c.players.some(P=>P.picks<c.target)){
     const pl=greedyPlan(c,cur,0.4),P=c.players[cur],card=c.market[pl.i];
     pay(c,cur,pl.i);pl.moves.forEach(m=>doM(c,cur,m));P.goods[card.g]++;P.picks++;
     c.market.splice(pl.i,1);if(c.deck.length)c.market.push(c.deck.shift());
-    cur=(cur+1)%c.n;
+    cur=seat(c);
   }
   const {res}=scoreAll(c),me=res[p].total+0.01*c.players[p].coins;
   return me-Math.max(...res.map((x,q)=>q===p?-1e9:x.total+0.01*c.players[q].coins));
@@ -374,7 +379,7 @@ function endTurn(p,i,moves,steps,pr){
   G.market.splice(i,1);
   if(G.deck.length)G.market.push(G.deck.shift());
   G.flash=P.ai?[...new Set(moves.flatMap(m=>m.k==='N'?[m.a,m.b]:[m.r]))]:[];
-  G.cur=(G.cur+1)%G.n;
+  G.cur=seat(G);
   if(G.players.every(q=>q.picks>=G.target)){G.over=true;G.ui={mode:'over'};G.log.unshift({t:'Fin de la partie.'});render();return}
   beginTurn();
 }
@@ -531,7 +536,8 @@ function renderPrompt(){
   }else if(u.mode==='ai'){
     h=`<h2>${P.name} réfléchit…</h2><p>${u.hl!=null?'Elle a choisi la carte en surbrillance.':'Patiente un instant.'}</p>`;
   }else if(u.mode==='pick'){
-    h=`<h2>À toi de jouer</h2><p>Choisis une carte dans la rangée. Tu as <b>${P.coins}</b> pièce${P.coins>1?'s':''} et il te reste <b>${G.target-P.picks}</b> carte${G.target-P.picks>1?'s':''} à jouer.</p>`;
+    const again=played(G)>0&&seat(G,played(G)-1)===G.cur;
+    h=`<h2>${again?'À toi, encore une fois':'À toi de jouer'}</h2><p>${again?'Tour en serpentin : tu enchaînes une deuxième carte. ':''}Choisis une carte dans la rangée. Tu as <b>${P.coins}</b> pièce${P.coins>1?'s':''} et il te reste <b>${G.target-P.picks}</b> carte${G.target-P.picks>1?'s':''} à jouer.</p>`;
   }else if(u.mode==='choose'){
     const c=G.market[u.i];
     h=`<h2>Quelle action ?</h2><p>Cette carte propose deux actions, choisis-en une.</p><div class="btns"><button class="b" data-a="o0">${stepTxt(c.a[0])}</button><button class="b" data-a="o1">${stepTxt(c.b[0])}</button>${undo}</div>`;
@@ -584,7 +590,7 @@ $('gt').innerHTML=GK.map(g=>{
 
 window.claude?.hot?.snapshot?.(()=>G);
 const start=d=>{
-  if(d&&d.players&&d.units){G=d;if(G.level==='normal')G.level='forte';G.toll=G.toll||'off';$('toll').value=G.toll;$('nai').value=String(G.n-1);$('lvl').value=G.level;if(G.ui.mode==='ai')beginTurn();else render()}
+  if(d&&d.players&&d.units){G=d;if(G.level==='normal')G.level='forte';if(G.first==null){G.order='alt';G.first=((G.cur-played(G))%G.n+G.n)%G.n}G.toll=G.toll||'off';$('toll').value=G.toll;$('nai').value=String(G.n-1);$('lvl').value=G.level;if(G.ui.mode==='ai')beginTurn();else render()}
   else fresh();
 };
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
