@@ -1,4 +1,6 @@
-# Comptoirs
+# Cabotage
+
+Anciennement « Comptoirs ».
 
 Petit jeu de draft de cartes et de majorités sur un archipel, jouable dans le navigateur contre une ou deux IA.
 
