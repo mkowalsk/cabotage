@@ -13,7 +13,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--deep);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
-header,.game,.rules{max-width:1240px;margin:0 auto;padding-left:max(16px,3vw);padding-right:max(16px,3vw)}
+header,.game,.rules{max-width:1520px;margin:0 auto;padding-left:max(16px,3vw);padding-right:max(16px,3vw)}
 header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px 24px;padding-top:16px;padding-bottom:12px}
 h1{font:700 clamp(32px,4.4vw,44px)/1.05 "Zilla Slab",Georgia,serif;margin:0}
 header p{margin:4px 0 0;color:var(--dim)}
@@ -23,24 +23,24 @@ select{font:16px "Source Sans 3",sans-serif;min-height:44px;padding:0 10px;borde
 button.b{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;font:600 16px "Source Sans 3",sans-serif;cursor:pointer}
 button.b.ghost{background:transparent;border:1.5px solid var(--dim);color:var(--ink)}
 button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.game{display:grid;gap:14px 18px;grid-template-columns:minmax(0,1fr) minmax(320px,380px);align-items:start;padding-bottom:28px;-webkit-user-select:none;user-select:none}
-.colL,.colR{display:grid;gap:12px;align-content:start}
-#map{width:100%;max-width:max(440px,calc((100vh - 130px)*1.44));max-width:max(440px,calc((100dvh - 130px)*1.44));height:auto;display:block;margin:0 auto;border-radius:14px}
+/* Grand écran : carte et rangée de cartes à gauche, la carte réglée pour que les deux tiennent en hauteur. */
+.game{--mw:max(520px,calc((100vh - 360px)*1.43));--mw:max(520px,calc((100dvh - 360px)*1.43));display:grid;gap:14px 20px;grid-template-columns:minmax(0,var(--mw)) minmax(320px,400px);grid-template-rows:auto 1fr auto auto;grid-template-areas:"map prompt" "map players" "market market" "log log";justify-content:center;align-items:start;padding-bottom:28px;-webkit-user-select:none;user-select:none}
+#map{grid-area:map}#prompt{grid-area:prompt}#players{grid-area:players}.market{grid-area:market}#logp{grid-area:log}
+#map{width:100%;height:auto;display:block;border-radius:14px}
 button,select,#map{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-@media(max-width:880px){.game{display:flex;flex-direction:column;align-items:stretch}.colL,.colR{display:contents}#prompt{order:1}#map{order:2;max-width:none}.market{order:3}#players{order:4}#logp{order:5}}
+@media(max-width:880px){.game{display:flex;flex-direction:column;align-items:stretch}#prompt{order:1}#map{order:2;max-width:none}.market{order:3}#players{order:4}#logp{order:5}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .panel h2{font:700 22px/1.15 "Zilla Slab",Georgia,serif;margin:0 0 6px}
 .panel p{margin:0}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.market{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-@media(max-width:880px){.market{grid-template-columns:repeat(6,minmax(0,1fr))}}
-.card{background:var(--card);color:var(--cardink);border:3px solid transparent;border-radius:12px;padding:8px;text-align:left;font:inherit;display:flex;flex-direction:column;gap:6px;min-height:132px;cursor:pointer;box-shadow:0 4px 0 #06222b;transition:transform .15s}
+.market{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.card{background:var(--card);color:var(--cardink);border:3px solid transparent;border-radius:12px;padding:8px;text-align:left;font:inherit;display:flex;flex-direction:column;gap:6px;min-height:150px;cursor:pointer;box-shadow:0 4px 0 #06222b;transition:transform .15s}
 .card:disabled{cursor:default}
 .card.poor{opacity:.5}
 .card.hl{border-color:var(--gold);transform:translateY(-5px)}
 .cost{display:flex;gap:3px;align-items:center;font-weight:700;font-size:14px;min-height:20px}
 .cost i{width:16px;height:16px;border-radius:50%;background:#e9b949;border:2px solid #a87b12}
-.act{display:flex;align-items:center;gap:5px;font-weight:700;font-size:14px;line-height:1.2}
+.act{display:flex;align-items:center;gap:5px;font-weight:700;font-size:15px;line-height:1.2}
 .act svg{width:20px;height:20px;flex:none;fill:currentColor}
 .sep{font-style:italic;font-size:13px;color:#6d6a60}
 .toll{display:flex;align-items:center;gap:5px;font-size:13px;line-height:1.2;color:#55524a}
@@ -95,15 +95,11 @@ th{font-weight:600;color:var(--dim)}
 </header>
 
 <main class="game">
-  <div class="colL">
-    <svg id="map" role="img" aria-label="Carte de l'archipel"></svg>
-    <section class="panel" id="logp"><h2>Journal</h2><ul id="log"></ul></section>
-  </div>
-  <div class="colR">
-    <section class="panel" id="prompt" aria-live="polite"></section>
-    <section class="market" id="market" aria-label="Rangée de cartes"></section>
-    <section class="panel" id="players"></section>
-  </div>
+  <svg id="map" role="img" aria-label="Carte de l'archipel"></svg>
+  <section class="panel" id="prompt" aria-live="polite"></section>
+  <section class="panel" id="players"></section>
+  <section class="market" id="market" aria-label="Rangée de cartes"></section>
+  <section class="panel" id="logp"><h2>Journal</h2><ul id="log"></ul></section>
 </main>
 
 <section class="rules">
