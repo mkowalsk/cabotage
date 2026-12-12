@@ -42,6 +42,8 @@ button,select,#map{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 .act{display:flex;align-items:center;gap:5px;font-weight:700;font-size:14px;line-height:1.2}
 .act svg{width:20px;height:20px;flex:none;fill:currentColor}
 .sep{font-style:italic;font-size:13px;color:#6d6a60}
+.toll{display:flex;align-items:center;gap:5px;font-size:13px;line-height:1.2;color:#55524a}
+.toll i{width:12px;height:12px;flex:none;border-radius:50%;border:1.5px solid #111}
 .good{margin-top:auto;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;align-self:flex-start;border:1px solid #0003}
 @media(max-width:640px){.market{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 10px}.market .card{flex:0 0 136px;scroll-snap-align:start}}
 .pl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
@@ -83,6 +85,8 @@ th{font-weight:600;color:var(--dim)}
     <select id="nai"><option value="1">Contre 1 IA</option><option value="2">Contre 2 IA</option></select>
     <label for="lvl" hidden>Niveau</label>
     <select id="lvl"><option value="forte">IA forte</option><option value="moyenne">IA moyenne</option><option value="facile">IA facile</option></select>
+    <label for="toll" hidden>Péage</label>
+    <select id="toll"><option value="full">Avec péage</option><option value="off">Sans péage</option></select>
     <button class="b" id="new">Nouvelle partie</button>
   </div>
 </header>
@@ -108,6 +112,8 @@ th{font-weight:600;color:var(--dim)}
     <p>Chacun pose 3 colons au Port, au centre de l'île Cœur, et reçoit 12 pièces à deux joueurs ou 10 à trois. Chaque joueur dispose de 14 colons et de 3 comptoirs.</p>
     <h3>Tour de jeu</h3>
     <p>Prends une carte de la rangée et paie son prix : 0, 1, 1, 2, 2 ou 3 pièces selon sa position. Applique son action, puis garde la carte pour sa marchandise. La rangée glisse vers la gauche et une nouvelle carte arrive à droite.</p>
+    <h3>Péage</h3>
+    <p id="tollrule">Chaque marchandise vient d'une île : le bois de Brume, les épices de Cœur, les perles de Corail, le sel de Sable. L'ambre n'a pas d'île. Quand tu achètes une carte, les pièces vont au joueur qui contrôle l'île d'origine au moment de l'achat. Si tu la contrôles, tu te paies toi-même. Si personne ne la contrôle, ou pour l'ambre, elles vont à la banque. Sans péage, tout va à la banque.</p>
   </div>
   <div>
     <h3>Actions</h3>
@@ -144,6 +150,8 @@ const GOODS={
   ambre:{n:'Ambre',c:'#f0a202',t:'#1e2a2e',tab:[0,1,2,3,4,5]}
 };
 const GK=Object.keys(GOODS);
+/* Île d'origine de chaque marchandise (-1 : aucune, le péage va à la banque). */
+const ORIG={bois:0,epices:1,perles:2,sel:3,ambre:-1};
 const gpts=(g,c)=>{const t=GOODS[g].tab;return t[Math.min(c,t.length-1)]};
 const ISL=[{n:'Brume',up:1},{n:'Cœur',up:1},{n:'Corail',up:1},{n:'Sable',up:0}];
 const HEX=[[0,0,0,'Phare'],[1,0,0,'Lande'],[0.5,1,0,'Grève'],[0,2,0,'Falaise'],
@@ -183,10 +191,10 @@ let G=null,timer=null;
 const $=id=>document.getElementById(id);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
-function newGame(nAI,level){
+function newGame(nAI,level,toll){
   clearTimeout(timer);
   const n=1+nAI;
-  G={n,level,target:n===2?12:9,cur:Math.floor(Math.random()*n),over:false,log:[],flash:[],
+  G={n,level,toll,target:n===2?12:9,cur:Math.floor(Math.random()*n),over:false,log:[],flash:[],
     players:PL.slice(0,n).map((d,j)=>({name:d.name,ai:j>0,coins:n===2?12:10,goods:Object.fromEntries(GK.map(g=>[g,0])),supply:11,cities:3,picks:0})),
     units:R.map(()=>Array(n).fill(3*0)),city:R.map(()=>Array(n).fill(0)),
     deck:shuffle(SPEC.map(([c,g],id)=>mk(c,g,id))),market:[],ui:{mode:'pick'}};
@@ -228,6 +236,17 @@ function scoreAll(s){
   return {res,own,islOwn};
 }
 
+/* Péage : le prix d'une carte va au joueur qui contrôle l'île d'origine de sa marchandise.
+   s.toll : 'off' (banque), 'full' (tout le prix), 'half' (moitié arrondie au-dessus), 'cap' (1 pièce au plus). */
+function tollTo(s,g){return !s.toll||s.toll==='off'||ORIG[g]<0?-1:scoreAll(s).islOwn[ORIG[g]]}
+function tollAmt(s,c){return s.toll==='cap'?Math.min(c,1):s.toll==='half'?Math.ceil(c/2):c}
+function pay(s,p,i){
+  const c=COST[i],to=c?tollTo(s,s.market[i].g):-1,a=to>=0?tollAmt(s,c):0;
+  s.players[p].coins-=c;if(a)s.players[to].coins+=a;
+  return {to,a};
+}
+function unpay(s,p,i,r){s.players[p].coins+=COST[i];if(r.a)s.players[r.to].coins-=r.a}
+
 /* ---------- IA ---------- */
 function evalS(s,p){
   const {res}=scoreAll(s);
@@ -244,6 +263,12 @@ function evalS(s,p){
   }
   for(const g of GK){const c=P.goods[g];v+=0.3*(gpts(g,c+1)-gpts(g,c))*f}
   for(let r=0;r<NR;r++)if(s.city[r][p]&&r!==START)v+=0.25*f;
+  if(s.toll&&s.toll!=='off'){
+    let oc=0;for(let q=0;q<s.n;q++)if(q!==p){const Q=s.players[q];oc+=Math.min(Q.coins,(s.target-Q.picks)*1.4)*0.3}
+    v-=oc/(s.n-1);
+    const {islOwn}=scoreAll(s);
+    for(const g of GK)if(ORIG[g]>=0&&islOwn[ORIG[g]]===p)v+=0.15*f;
+  }
   return v;
 }
 function bestOf(s,p,cands,toMove){
@@ -274,12 +299,12 @@ function forOptions(s,p,cb){
   s.market.forEach((card,i)=>{
     if(COST[i]>P.coins)return;
     for(const steps of opts(card)){
-      P.coins-=COST[i];P.goods[card.g]++;P.picks++;
+      const pr=pay(s,p,i);P.goods[card.g]++;P.picks++;
       const moves=[];
       for(const st of steps)aiStep(s,p,st,moves);
       cb(i,steps,moves);
       for(let k=moves.length-1;k>=0;k--)undoM(s,p,moves[k]);
-      P.coins+=COST[i];P.goods[card.g]--;P.picks--;
+      unpay(s,p,i,pr);P.goods[card.g]--;P.picks--;
     }
   });
 }
@@ -308,7 +333,7 @@ function rollout(c,p,i){
   let cur=(p+1)%c.n;
   while(c.players.some(P=>P.picks<c.target)){
     const pl=greedyPlan(c,cur,0.4),P=c.players[cur],card=c.market[pl.i];
-    P.coins-=COST[pl.i];pl.moves.forEach(m=>doM(c,cur,m));P.goods[card.g]++;P.picks++;
+    pay(c,cur,pl.i);pl.moves.forEach(m=>doM(c,cur,m));P.goods[card.g]++;P.picks++;
     c.market.splice(pl.i,1);if(c.deck.length)c.market.push(c.deck.shift());
     cur=(cur+1)%c.n;
   }
@@ -341,10 +366,11 @@ function summary(s,p,moves){
   const rs=Object.entries(rec).map(([r,c])=>`+${c} ${R[r].n}`);
   return [...rs,...parts].join(', ')||'aucun effet';
 }
-function endTurn(p,i,moves,steps){
+function endTurn(p,i,moves,steps,pr){
   const P=G.players[p],card=G.market[i];
   P.goods[card.g]++;P.picks++;
-  G.log.unshift({t:`<b>${P.name}</b> prend « ${steps.map(stepTxt).join(' puis ')} » (${COST[i]} p., ${GOODS[card.g].n}) : ${summary(G,p,moves)}.`});
+  const toll=pr&&pr.a?` → ${pr.to===p?'à soi-même':G.players[pr.to].name}`:'';
+  G.log.unshift({t:`<b>${P.name}</b> prend « ${steps.map(stepTxt).join(' puis ')} » (${COST[i]} p.${toll}, ${GOODS[card.g].n}) : ${summary(G,p,moves)}.`});
   G.market.splice(i,1);
   if(G.deck.length)G.market.push(G.deck.shift());
   G.flash=P.ai?[...new Set(moves.flatMap(m=>m.k==='N'?[m.a,m.b]:[m.r]))]:[];
@@ -362,9 +388,9 @@ function aiTurn(){
   const p=G.cur,plan=aiPlan(G,p);
   G.ui={mode:'ai',hl:plan.i};render();
   timer=setTimeout(()=>{
-    G.players[p].coins-=COST[plan.i];
+    const pr=pay(G,p,plan.i);
     plan.moves.forEach(m=>doM(G,p,m));
-    endTurn(p,plan.i,plan.moves,plan.steps);
+    endTurn(p,plan.i,plan.moves,plan.steps,pr);
   },900);
 }
 function humanPick(i){
@@ -372,8 +398,8 @@ function humanPick(i){
   if(G.ui.mode!=='pick'||P.ai||COST[i]>P.coins)return;
   const snap=JSON.stringify({...G,ui:{mode:'pick'}});
   const card=G.market[i];
-  P.coins-=COST[i];G.flash=[];
-  G.ui={mode:card.op==='or'?'choose':'step',i,snap,moves:[],steps:card.op==='or'?null:card.a,si:0,rem:0,src:null,sab:null};
+  const pr=pay(G,G.cur,i);G.flash=[];
+  G.ui={mode:card.op==='or'?'choose':'step',i,snap,pr,moves:[],steps:card.op==='or'?null:card.a,si:0,rem:0,src:null,sab:null};
   if(G.ui.mode==='step')startStep();else render();
 }
 function startStep(){
@@ -385,7 +411,7 @@ function startStep(){
     G.log.unshift({t:`« ${stepTxt(st)} » : rien de possible, action passée.`});
     u.si++;
   }
-  endTurn(G.cur,u.i,u.moves,u.steps);
+  endTurn(G.cur,u.i,u.moves,u.steps,u.pr);
 }
 function nextStep(){G.ui.si++;startStep()}
 function act(m){doM(G,G.cur,m);G.ui.moves.push(m)}
@@ -429,7 +455,13 @@ function cardHTML(card,i){
   const hl=G.ui.i===i&&(G.ui.mode==='choose'||G.ui.mode==='step')||G.ui.hl===i;
   const acts=card.op==='or'?actLine(card.a[0])+'<span class="sep">ou</span>'+actLine(card.b[0]):card.a.map(actLine).join('<span class="sep">puis</span>');
   const cost=COST[i]?'<i></i>'.repeat(COST[i]):'Gratuit';
-  return `<button class="card${hl?' hl':''}${poor&&!G.over?' poor':''}" data-i="${i}" ${me&&!poor?'':'disabled'} aria-label="Carte ${i+1}, coût ${COST[i]}"><span class="cost">${cost}</span>${acts}${goodChip(card.g)}</button>`;
+  return `<button class="card${hl?' hl':''}${poor&&!G.over?' poor':''}" data-i="${i}" ${me&&!poor?'':'disabled'} aria-label="Carte ${i+1}, coût ${COST[i]}"><span class="cost">${cost}</span>${tollLine(card,i)}${acts}${goodChip(card.g)}</button>`;
+}
+function tollLine(card,i){
+  if(!G.toll||G.toll==='off'||!COST[i])return '';
+  const o=ORIG[card.g],to=tollTo(G,card.g),a=to>=0?tollAmt(G,COST[i]):0;
+  const who=to<0?'banque':to===0?'toi':G.players[to].name;
+  return `<span class="toll">${to>=0?`<i style="background:${PL[to].color}"></i>`:''}${o<0?'Sans île':ISL[o].n} → ${who}${to>=0&&a<COST[i]?` (${a})`:''}</span>`;
 }
 function renderMap(){
   const svg=$('map'),{own,islOwn}=scoreAll(G),u=G.ui,p=G.cur,me=!G.players[p].ai;
@@ -537,22 +569,23 @@ $('market').addEventListener('click',e=>{const t=e.target.closest('[data-i]');if
 $('prompt').addEventListener('click',e=>{
   const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
   const u=G.ui;
-  if(a==='new')return newGame(+$('nai').value,$('lvl').value);
+  if(a==='new')return fresh();
   if(a==='undo'&&u.snap){G=JSON.parse(u.snap);return render()}
   if(a==='skip'&&u.mode==='step')return nextStep();
   if((a==='o0'||a==='o1')&&u.mode==='choose'){const c=G.market[u.i];u.steps=a==='o0'?c.a:c.b;u.mode='step';u.si=0;return startStep()}
   if(a[0]==='q'&&u.sab!=null){act({k:'S',r:u.sab,q:+a.slice(1)});return nextStep()}
 });
-$('new').addEventListener('click',()=>newGame(+$('nai').value,$('lvl').value));
+const fresh=()=>newGame(+$('nai').value,$('lvl').value,$('toll').value);
+$('new').addEventListener('click',fresh);
 $('gt').innerHTML=GK.map(g=>{
   const t=GOODS[g].tab,steps=[];for(let c=1;c<t.length;c++)if(t[c]>t[c-1])steps.push(`${c} → ${t[c]}`);
-  return `<div>${goodChip(g,`${GOODS[g].n} (${SPEC.filter(s=>s[1]===g).length} cartes)`)}<span>${steps.join(' · ')}</span></div>`;
+  return `<div>${goodChip(g,`${GOODS[g].n} (${SPEC.filter(s=>s[1]===g).length} cartes, ${ORIG[g]<0?'sans île':ISL[ORIG[g]].n})`)}<span>${steps.join(' · ')}</span></div>`;
 }).join('');
 
 window.claude?.hot?.snapshot?.(()=>G);
 const start=d=>{
-  if(d&&d.players&&d.units){G=d;if(G.level==='normal')G.level='forte';$('nai').value=String(G.n-1);$('lvl').value=G.level;if(G.ui.mode==='ai')beginTurn();else render()}
-  else newGame(1,'forte');
+  if(d&&d.players&&d.units){G=d;if(G.level==='normal')G.level='forte';G.toll=G.toll||'off';$('toll').value=G.toll;$('nai').value=String(G.n-1);$('lvl').value=G.level;if(G.ui.mode==='ai')beginTurn();else render()}
+  else fresh();
 };
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
