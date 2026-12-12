@@ -149,7 +149,7 @@ const COST=[0,1,1,2,2,3];
 const GOODS={
   bois:{n:'Bois',c:'#b5834f',t:'#1e2a2e',tab:[0,0,1,1,2,2,3,3,4,4,5]},
   sel:{n:'Sel',c:'#e6e9e4',t:'#1e2a2e',tab:[0,0,1,2,2,3,4,4,5]},
-  epices:{n:'Épices',c:'#b8405e',t:'#fff',tab:[0,0,1,2,2,3,4,4,5]},
+  epices:{n:'Épices',c:'#76a04f',t:'#1e2a2e',tab:[0,0,1,2,2,3,4,4,5]},
   perles:{n:'Perles',c:'#8fc1dc',t:'#1e2a2e',tab:[0,1,1,2,3,4,5]},
   ambre:{n:'Ambre',c:'#f0a202',t:'#1e2a2e',tab:[0,1,2,3,4,5]}
 };
@@ -159,7 +159,7 @@ const ORIG={bois:0,epices:1,perles:2,sel:3,ambre:-1};
 const gpts=(g,c)=>{const t=GOODS[g].tab;return t[Math.min(c,t.length-1)]};
 /* Chaque île a exactement la couleur de sa marchandise (GOODS[g].c) ; rivage et joints plus sombres. */
 const ISL=[{n:'Brume',up:1,g:'bois',rim:'#7a5230',seam:'#966a3f'},
-  {n:'Cœur',up:1,g:'epices',rim:'#7a2238',seam:'#98324d'},
+  {n:'Cœur',up:1,g:'epices',rim:'#3f6328',seam:'#5f8a3d'},
   {n:'Corail',up:1,g:'perles',rim:'#4f86a6',seam:'#6fa5c3'},
   {n:'Sable',up:0,g:'sel',rim:'#97a099',seam:'#c3c9c2'}];
 ISL.forEach(I=>I.land=GOODS[I.g].c);
