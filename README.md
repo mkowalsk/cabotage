@@ -1,7 +1,5 @@
 # Cabotage
 
-Anciennement « Comptoirs ».
-
 Petit jeu de draft de cartes et de majorités sur un archipel, jouable dans le navigateur contre une ou deux IA.
 
 - Jeu : `index.html`, autonome (seules les polices viennent de Google Fonts). On l'ouvre directement dans un navigateur.
