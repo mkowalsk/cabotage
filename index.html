@@ -577,7 +577,12 @@ function renderPrompt(){
     const {res}=scoreAll(G);
     const rows=G.players.map((P,p)=>({P,p,...res[p]})).sort((a,b)=>b.total-a.total||b.P.coins-a.P.coins||b.reg-a.reg);
     const w=rows[0];
-    h=`<h2>${w.p===0?'Tu gagnes !':`${w.P.name} l'emporte`}</h2><p>${w.p===0?'Joli travail de comptoir.':'Retente ta chance.'}</p>
+    const v=rows[1],d=w.total-v.total,pl=x=>x>1?'s':'';
+    const why=d>0?`${d} point${pl(d)} d'avance sur ${v.p===0?'toi':v.P.name}.`
+      :w.P.coins>v.P.coins?`Égalité à ${w.total} points, départagée aux pièces : ${w.P.coins} contre ${v.P.coins}.`
+      :w.reg>v.reg?`Égalité à ${w.total} points et ${w.P.coins} pièce${pl(w.P.coins)}, départagée aux régions : ${w.reg} contre ${v.reg}.`
+      :`Égalité parfaite avec ${v.p===0?'toi':v.P.name}.`;
+    h=`<h2>${w.p===0?'Tu gagnes !':`${w.P.name} l'emporte`}</h2><p>${why}</p>
     <table><thead><tr><th>Joueur</th><th>Régions</th><th>Îles</th><th>March.</th><th>Total</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.P.name}</td><td>${r.reg}</td><td>${r.isl}</td><td>${r.goods}</td><td><b>${r.total}</b></td></tr>`).join('')}</tbody></table>
     <div class="btns"><button class="b" data-a="new">Rejouer</button></div>`;
   }else if(u.mode==='ai'){
