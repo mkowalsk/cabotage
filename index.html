@@ -581,6 +581,9 @@ function renderMap(){
   R.forEach(r=>{
     const I=ISL[r.i];
     h+=`<polygon points="${hexPts(r.x,r.y)}" fill="${I.land}" stroke="${I.seam}" stroke-width=".04"/>`;
+    /* Régions touchées par le dernier coup de l'IA : teinte dorée sur toute la case, sans contour,
+       pour ne jamais se confondre avec un anneau de contrôle. */
+    if((G.flash||[]).includes(r.k))h+=`<polygon points="${hexPts(r.x,r.y,.96)}" fill="#ffd166" fill-opacity=".45"/>`;
     h+=r.k===START?`<text x="${r.x}" y="${r.y-.5}" font-size="${.24*(k>1?1.2:1)}" text-anchor="middle" fill="#fff" font-family="Zilla Slab,Georgia,serif" font-weight="700">Port</text>`
       :`<g transform="translate(${r.x} ${r.y-.6}) scale(.13)" style="color:${I.rim}">${MOTIF(I.g,1)}</g>`;
     const o=own[r.k];
@@ -603,10 +606,6 @@ function renderMap(){
       if(n)h+=`<circle cx="${sx}" cy="${sy}" r="${.23*k}" fill="${col(q)}" stroke="#111" stroke-width=".04"/><text x="${sx}" y="${sy+.09*k}" font-size="${.26*k}" font-weight="700" text-anchor="middle" fill="${PL[q].tx}" font-family="Source Sans 3,sans-serif">${n}</text>`;
     }
   });
-  /* Régions touchées par le dernier coup de l'IA : pointillé or sur le bord de la case, hors de l'anneau de contrôle
-     et d'une couleur qui n'est celle d'aucun joueur. */
-  (G.flash||[]).forEach(r=>{const pts=hexPts(R[r].x,R[r].y,.97);
-    h+=`<polygon points="${pts}" fill="none" stroke="#111" stroke-opacity=".8" stroke-width=".11" stroke-dasharray=".2 .12" stroke-linejoin="round"/><polygon points="${pts}" fill="none" stroke="#ffd166" stroke-width=".06" stroke-dasharray=".2 .12" stroke-linejoin="round"/>`});
   /* Cases jouables : contour or (ou blanc pour la case de départ choisie) sur un trait sombre, lisible sur toutes les îles. */
   valid.forEach(r=>{
     const sel=u.src===r,pts=hexPts(R[r].x,R[r].y,.93);
@@ -646,10 +645,10 @@ function renderPrompt(){
     <table><thead><tr><th>Joueur</th><th>Régions</th><th>Îles</th><th>March.</th><th>Total</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.P.name}</td><td>${r.reg}</td><td>${r.isl}</td><td>${r.goods}</td><td><b>${r.total}</b></td></tr>`).join('')}</tbody></table>
     <div class="btns"><button class="b" data-a="new">Rejouer</button></div>`;
   }else if(u.mode==='ai'){
-    h=`<h2>${cap(leN(G.cur))} réfléchit…</h2><p>${u.hl!=null?'Elle a choisi la carte en surbrillance.':'Patiente un instant.'}${G.flash?.length?' Bord en pointillé or : régions touchées par le coup précédent de l\'IA.':''}</p>`;
+    h=`<h2>${cap(leN(G.cur))} réfléchit…</h2><p>${u.hl!=null?'Elle a choisi la carte en surbrillance.':'Patiente un instant.'}${G.flash?.length?' Cases teintées d\'or : régions touchées par le coup précédent de l\'IA.':''}</p>`;
   }else if(u.mode==='pick'){
     const again=played(G)>0&&G.lastP===G.cur;
-    h=`<h2>${G.solo?(again?'À toi, encore une fois':'À toi de jouer'):(again?`${P.name}, encore une fois`:`Au tour de ${P.name}`)}</h2><p>${again?'Nouvelle manche, et personne n\'a plus de pièces que toi : tu joues une deuxième carte de suite. ':''}Choisis une carte dans la rangée.${G.flash?.length?' Bord en pointillé or : régions touchées par le dernier coup de l\'IA.':''} Tu as <b>${P.coins}</b> pièce${P.coins>1?'s':''} et il te reste <b>${G.target-P.picks}</b> carte${G.target-P.picks>1?'s':''} à jouer.</p>`;
+    h=`<h2>${G.solo?(again?'À toi, encore une fois':'À toi de jouer'):(again?`${P.name}, encore une fois`:`Au tour de ${P.name}`)}</h2><p>${again?'Nouvelle manche, et personne n\'a plus de pièces que toi : tu joues une deuxième carte de suite. ':''}Choisis une carte dans la rangée.${G.flash?.length?' Cases teintées d\'or : régions touchées par le dernier coup de l\'IA.':''} Tu as <b>${P.coins}</b> pièce${P.coins>1?'s':''} et il te reste <b>${G.target-P.picks}</b> carte${G.target-P.picks>1?'s':''} à jouer.</p>`;
   }else if(u.mode==='choose'){
     const c=G.market[u.i];
     h=`<h2>Quelle action ?</h2><p>Cette carte propose deux actions, choisis-en une.</p><div class="btns"><button class="b" data-a="o0">${stepTxt(c.a[0])}</button><button class="b" data-a="o1">${stepTxt(c.b[0])}</button>${undo}</div>`;
