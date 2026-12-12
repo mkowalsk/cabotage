@@ -1,7 +1,7 @@
 // Auto-jeu IA contre IA, à 2 joueurs, sur la logique extraite de index.html.
 // Usage : node tools/selfplay.js index.html <niveauA> <niveauB> <parties> [péage] [budget_ms]
 //   niveaux : forte | moyenne | facile ; péage : off | full | half | cap (défaut off)
-// Usage complet : ... [péage] [budget_ms] [ordre snake (défaut)|alt] [pièces en plus pour le 1er joueur]
+// Usage complet : ... [péage] [budget_ms] [ordre rich (défaut, égalité : ordre de la table)|snake|alt|token|poor] [pièces en plus pour le 1er joueur]
 // Le premier joueur alterne : la partie g met A en position g%2.
 const fs=require('fs');
 const html=fs.readFileSync(process.argv[2],'utf8');
@@ -31,7 +31,7 @@ function play(levels,toll,budget,order,bonus){
   return {w:rank[0].p,res,mid,tollIn,selfPaid,tmax};
 }
 
-const [,,,a,b,N,toll='off',budget='150',order='snake',bonus='0']=process.argv;
+const [,,,a,b,N,toll='off',budget='150',order='rich',bonus='0']=process.argv;
 let wa=0,diff=0,absd=0,firstW=0,midLead=0,midWin=0,toll0=0,self=0,coinsEnd=0,tm=0;
 for(let g=0;g<+N;g++){
   const ia=g%2,lv=ia?[b,a]:[a,b];
