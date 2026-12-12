@@ -2,6 +2,7 @@
 
 Petit jeu de draft de cartes et de majorités sur un archipel, jouable dans le navigateur contre une ou deux IA.
 
+- Jouer en ligne : https://mkowalsk.github.io/cabotage/
 - Jeu : `index.html`, autonome (seules les polices viennent de Google Fonts). On l'ouvre directement dans un navigateur.
 - Les règles sont affichées sous le plateau.
 
