@@ -147,21 +147,22 @@ th{font-weight:600;color:var(--dim)}
 const S3=Math.sqrt(3);
 const COST=[0,1,1,2,2,3];
 const GOODS={
-  bois:{n:'Bois',c:'#9a6634',t:'#fff',tab:[0,0,1,1,2,2,3,3,4,4,5]},
-  sel:{n:'Sel',c:'#eef2f2',t:'#1e2a2e',tab:[0,0,1,2,2,3,4,4,5]},
-  epices:{n:'Épices',c:'#8c2f39',t:'#fff',tab:[0,0,1,2,2,3,4,4,5]},
-  perles:{n:'Perles',c:'#9fc9df',t:'#1e2a2e',tab:[0,1,1,2,3,4,5]},
+  bois:{n:'Bois',c:'#b5834f',t:'#1e2a2e',tab:[0,0,1,1,2,2,3,3,4,4,5]},
+  sel:{n:'Sel',c:'#e6e9e4',t:'#1e2a2e',tab:[0,0,1,2,2,3,4,4,5]},
+  epices:{n:'Épices',c:'#b8405e',t:'#fff',tab:[0,0,1,2,2,3,4,4,5]},
+  perles:{n:'Perles',c:'#8fc1dc',t:'#1e2a2e',tab:[0,1,1,2,3,4,5]},
   ambre:{n:'Ambre',c:'#f0a202',t:'#1e2a2e',tab:[0,1,2,3,4,5]}
 };
 const GK=Object.keys(GOODS);
 /* Île d'origine de chaque marchandise (-1 : aucune, le péage va à la banque). */
 const ORIG={bois:0,epices:1,perles:2,sel:3,ambre:-1};
 const gpts=(g,c)=>{const t=GOODS[g].tab;return t[Math.min(c,t.length-1)]};
-/* Chaque île prend la couleur de sa marchandise : terre claire, rivage et joints plus soutenus. */
-const ISL=[{n:'Brume',up:1,g:'bois',land:'#e8d2b0',rim:'#a87a4c',seam:'#c9a57a'},
-  {n:'Cœur',up:1,g:'epices',land:'#efcfc7',rim:'#a5525a',seam:'#d39d97'},
-  {n:'Corail',up:1,g:'perles',land:'#d8ecf4',rim:'#6f9fbb',seam:'#a6c8da'},
-  {n:'Sable',up:0,g:'sel',land:'#f7f6f0',rim:'#a9b1ab',seam:'#d3d7d0'}];
+/* Chaque île a exactement la couleur de sa marchandise (GOODS[g].c) ; rivage et joints plus sombres. */
+const ISL=[{n:'Brume',up:1,g:'bois',rim:'#7a5230',seam:'#966a3f'},
+  {n:'Cœur',up:1,g:'epices',rim:'#7a2238',seam:'#98324d'},
+  {n:'Corail',up:1,g:'perles',rim:'#4f86a6',seam:'#6fa5c3'},
+  {n:'Sable',up:0,g:'sel',rim:'#97a099',seam:'#c3c9c2'}];
+ISL.forEach(I=>I.land=GOODS[I.g].c);
 /* Symbole de chaque marchandise, dessiné dans le carré [-1,1]² ; mono : silhouette en currentColor. */
 const MOTIF=(g,mono)=>{const f=c=>mono?'currentColor':c;return {
   bois:`<path d="M0-1 .72.38H-.72z" fill="${f('#6b4321')}"/><path d="M-.16.3h.32v.68h-.32z" fill="${f('#6b4321')}"/>`,
@@ -535,8 +536,8 @@ function renderMap(){
   R.forEach(r=>{
     const I=ISL[r.i];
     h+=`<polygon points="${hexPts(r.x,r.y)}" fill="${I.land}" stroke="${I.seam}" stroke-width=".04"/>`;
-    h+=r.k===START?`<text x="${r.x}" y="${r.y-.5}" font-size=".24" text-anchor="middle" fill="${I.rim}" font-family="Zilla Slab,Georgia,serif" font-weight="700">Port</text>`
-      :`<g transform="translate(${r.x} ${r.y-.6}) scale(.13)" opacity=".85">${MOTIF(I.g)}</g>`;
+    h+=r.k===START?`<text x="${r.x}" y="${r.y-.5}" font-size=".24" text-anchor="middle" fill="#fff" font-family="Zilla Slab,Georgia,serif" font-weight="700">Port</text>`
+      :`<g transform="translate(${r.x} ${r.y-.6}) scale(.13)" style="color:${I.rim}">${MOTIF(I.g,1)}</g>`;
     const o=own[r.k];
     if(o>=0)h+=`<polygon points="${hexPts(r.x,r.y,.84)}" fill="none" stroke="#111" stroke-width=".16" stroke-linejoin="round"/><polygon points="${hexPts(r.x,r.y,.84)}" fill="none" stroke="${col(o)}" stroke-width=".09" stroke-linejoin="round"/>`;
   });
