@@ -215,7 +215,7 @@ const PL=[{hn:'Vert',name:'IA Verte',color:'#2a9d5c',tx:'#fff'},{hn:'Noir',name:
 /* Modes de partie : une entrée par place, 1 = IA. Le joueur humain seul s'appelle « Toi ». */
 const MODES={'1h1a':[0,1],'1h2a':[0,1,1],'2h':[0,0],'2h1a':[0,0,1],'3h':[0,0,0]};
 
-let G=null,timer=null,kbd=null;
+let G=null,timer=null,kbd=null,promptKey='',promptT=0;
 const $=id=>document.getElementById(id);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
@@ -474,21 +474,31 @@ function humanPick(i){
   G.ui={mode:card.op==='or'?'choose':'step',i,snap,pr,moves:[],steps:card.op==='or'?null:card.a,si:0,rem:0,src:null,sab:null};
   if(G.ui.mode==='step')startStep();else render();
 }
-/* Étapes de la carte choisie. Quand la dernière se termine sur un clic de carte, le coup attend une validation
-   (mode 'confirm'), pour pouvoir encore reprendre la carte ; « Terminer cette action » vaut validation. */
-function startStep(explicit){
+/* Pourquoi une action est impossible : [pour la consigne, à la 2e personne ; pour le journal]. */
+function whyNot(st){
+  const P=G.players[G.cur];
+  if(st.k==='R')return ['ta réserve de colons est vide','réserve de colons vide'];
+  if(st.k==='F')return P.cities<=0?['tu as déjà posé tes 3 comptoirs','plus de comptoir en réserve']
+    :['chaque région où tu as un colon a déjà ton comptoir','déjà un comptoir partout où il y a un colon'];
+  if(st.k==='S')return ['tu ne côtoies aucun adversaire','aucun adversaire à côté'];
+  return ['aucun déplacement possible','aucun déplacement possible'];
+}
+/* Étapes de la carte choisie. Le coup ne se termine que sur « Valider » (mode 'confirm') : jusque-là,
+   on peut reprendre la carte. Une action impossible est passée, avec sa raison. */
+function startStep(){
   const u=G.ui;
   while(u.si<u.steps.length){
     const st=u.steps[u.si];
     u.rem=st.n;u.src=null;u.sab=null;
     if(targets(G,G.cur,st.k,null,u.rem).length)return render();
-    G.log.unshift({t:`« ${stepTxt(st)} » : rien de possible, action passée.`});
+    const [you2,log]=whyNot(st);
+    (u.skipped=u.skipped||[]).push(`« ${stepTxt(st)} » est impossible : ${you2}.`);
+    G.log.unshift({t:`« ${stepTxt(st)} » : impossible (${log}), action passée.`});
     u.si++;
   }
-  if(explicit)return endTurn(G.cur,u.i,u.moves,u.steps,u.pr);
   u.mode='confirm';render();
 }
-function nextStep(explicit){G.ui.si++;startStep(explicit)}
+function nextStep(){G.ui.si++;startStep()}
 function act(m){doM(G,G.cur,m);G.ui.moves.push(m)}
 function clickRegion(r){
   if(!G||G.ui.mode!=='step')return;
@@ -651,7 +661,8 @@ function renderPrompt(){
     const more=u.si<u.steps.length-1?` Ensuite : ${stepTxt(u.steps[u.si+1])}.`:'';
     h=`<h2>${t}</h2><p>${d}${more}</p><div class="btns">${sab}<button class="b ghost" data-a="skip">Terminer cette action</button>${undo}</div>`;
   }else if(u.mode==='confirm'){
-    h=`<h2>Valider le coup ?</h2><p>Ton action est terminée. Vérifie le résultat sur la carte : tu peux encore reprendre la carte.</p><div class="btns"><button class="b" data-a="ok">Valider</button>${undo}</div>`;
+    const why=(u.skipped||[]).join(' ');
+    h=`<h2>Valider le coup ?</h2><p>${why?why+' Tu gardes quand même la carte pour sa marchandise. ':'Ton action est terminée. Vérifie le résultat sur la carte. '}Tu peux encore reprendre la carte.</p><div class="btns"><button class="b" data-a="ok">Valider</button>${undo}</div>`;
   }
   /* À plusieurs sur le même écran, la pastille du joueur au trait précède le titre. */
   if(!G.solo&&u.mode!=='over')h=h.replace('<h2>',`<h2><span class="dot" style="display:inline-block;vertical-align:-2px;margin-right:8px;background:${PL[G.cur].color}"></span>`);
@@ -659,6 +670,8 @@ function renderPrompt(){
   if(u.mode!=='over'){const {res}=scoreAll(G);
     h+=`<div class="mini" aria-hidden="true">${G.players.map((Q,q)=>`<span><span class="dot" style="background:${PL[q].color}"></span><b>${Q.name}</b> ${coins(Q.coins)} · ${res[q].total} pts</span>`).join('')}</div>`}
   el.innerHTML=h;
+  /* Les boutons viennent de changer : un second clic trop rapproché (double-clic, tap compté deux fois) est ignoré. */
+  const key=`${u.mode}|${u.si}|${u.sab}|${G.cur}`;if(key!==promptKey){promptKey=key;promptT=performance.now()}
 }
 function renderPlayers(){
   const {res}=scoreAll(G);
@@ -694,11 +707,12 @@ $('map').addEventListener('keydown',e=>{const t=e.target.closest?.('[data-r]');i
 $('market').addEventListener('click',e=>{const t=e.target.closest('[data-i]');if(t)humanPick(+t.dataset.i)});
 $('prompt').addEventListener('click',e=>{
   const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+  if(e.detail>0&&performance.now()-promptT<400)return;
   const u=G.ui;
   if(a==='new')return fresh();
   if(a==='undo'&&u.snap){G=JSON.parse(u.snap);return render()}
   if(a==='ok'&&u.mode==='confirm')return endTurn(G.cur,u.i,u.moves,u.steps,u.pr);
-  if(a==='skip'&&u.mode==='step')return nextStep(true);
+  if(a==='skip'&&u.mode==='step')return nextStep();
   if((a==='o0'||a==='o1')&&u.mode==='choose'){const c=G.market[u.i];u.steps=a==='o0'?c.a:c.b;u.mode='step';u.si=0;return startStep()}
   if(a[0]==='q'&&u.sab!=null){act({k:'S',r:u.sab,q:+a.slice(1)});return nextStep()}
 });
