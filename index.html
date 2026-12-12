@@ -44,7 +44,8 @@ button,select,#map{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 .sep{font-style:italic;font-size:13px;color:#6d6a60}
 .toll{display:flex;align-items:center;gap:5px;font-size:13px;line-height:1.2;color:#55524a}
 .toll i{width:12px;height:12px;flex:none;border-radius:50%;border:1.5px solid #111}
-.good{margin-top:auto;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;align-self:flex-start;border:1px solid #0003}
+.good svg{width:11px;height:11px;flex:none}
+.good{display:inline-flex;align-items:center;gap:4px;margin-top:auto;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;align-self:flex-start;border:1px solid #0003}
 @media(max-width:640px){.market{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 10px}.market .card{flex:0 0 136px;scroll-snap-align:start}}
 .pl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .pl:first-of-type{border-top:0;padding-top:0}
@@ -156,7 +157,19 @@ const GK=Object.keys(GOODS);
 /* Île d'origine de chaque marchandise (-1 : aucune, le péage va à la banque). */
 const ORIG={bois:0,epices:1,perles:2,sel:3,ambre:-1};
 const gpts=(g,c)=>{const t=GOODS[g].tab;return t[Math.min(c,t.length-1)]};
-const ISL=[{n:'Brume',up:1},{n:'Cœur',up:1},{n:'Corail',up:1},{n:'Sable',up:0}];
+/* Chaque île prend la couleur de sa marchandise : terre claire, rivage et joints plus soutenus. */
+const ISL=[{n:'Brume',up:1,g:'bois',land:'#e8d2b0',rim:'#a87a4c',seam:'#c9a57a'},
+  {n:'Cœur',up:1,g:'epices',land:'#efcfc7',rim:'#a5525a',seam:'#d39d97'},
+  {n:'Corail',up:1,g:'perles',land:'#d8ecf4',rim:'#6f9fbb',seam:'#a6c8da'},
+  {n:'Sable',up:0,g:'sel',land:'#f7f6f0',rim:'#a9b1ab',seam:'#d3d7d0'}];
+/* Symbole de chaque marchandise, dessiné dans le carré [-1,1]² ; mono : silhouette en currentColor. */
+const MOTIF=(g,mono)=>{const f=c=>mono?'currentColor':c;return {
+  bois:`<path d="M0-1 .72.38H-.72z" fill="${f('#6b4321')}"/><path d="M-.16.3h.32v.68h-.32z" fill="${f('#6b4321')}"/>`,
+  epices:`<path d="M-.85.55C-.7-.5.35-.95.85-.55.25-.3.05.45-.85.55z" fill="${f('#8c2f39')}"/><path d="M.55-.62.85-.95" stroke="${f('#3f6b2a')}" stroke-width=".2" stroke-linecap="round"/>`,
+  perles:`<circle r=".72" fill="${f('#f4fbff')}" ${mono?'':'stroke="#5e95b3" stroke-width=".18"'}/>${mono?'':'<circle cx="-.22" cy="-.24" r=".2" fill="#fff"/>'}`,
+  sel:`<path d="M0-.9.78 0 0 .9-.78 0z" fill="${f('#ffffff')}" ${mono?'':'stroke="#7f8f8f" stroke-width=".15"'}/>`,
+  ambre:`<path d="M0-.95C.5-.25.72.15.72.38A.72.72 0 0 1-.72.38C-.72.15-.5-.25 0-.95z" fill="${f('#f0a202')}" ${mono?'':'stroke="#8a5a00" stroke-width=".12"'}/>`}[g]};
+const place=r=>r===START?'Port':ISL[R[r].i].n;
 const HEX=[[0,0,0,'Phare'],[1,0,0,'Lande'],[0.5,1,0,'Grève'],[0,2,0,'Falaise'],
   [2.5,1,1,'Vignes'],[3.5,1,1,'Moulin'],[3,2,1,'Port'],[2.5,3,1,'Marché'],[3.5,3,1,'Citadelle'],
   [5,0,2,'Récif'],[6,0,2,'Lagon'],[5.5,1,2,'Palmes'],[6.5,1,2,'Anse'],
@@ -386,14 +399,17 @@ function aiPlan(s,p,level=s.level){
 /* ---------- déroulement ---------- */
 const stepTxt=st=>st.k==='R'?`Recruter ${st.n}`:st.k==='N'?`Naviguer ${st.n}`:st.k==='F'?'Fonder':'Saboter';
 function summary(s,p,moves){
-  const parts=[],rec={};
+  const parts=[],rec={},nav={};
   for(const m of moves){
     if(m.k==='R')rec[m.r]=(rec[m.r]||0)+1;
-    else if(m.k==='N')parts.push(`${R[m.a].n} → ${R[m.b].n}`);
-    else if(m.k==='F')parts.push(`comptoir à ${R[m.r].n}`);
-    else if(m.k==='S')parts.push(`sabote ${s.players[m.q].name} à ${R[m.r].n}`);
+    else if(m.k==='N')nav[m.b]=(nav[m.b]||0)+1;
+    else if(m.k==='F')parts.push(`comptoir sur ${place(m.r)}`);
+    else if(m.k==='S')parts.push(`sabote ${s.players[m.q].name} sur ${place(m.r)}`);
   }
-  const rs=Object.entries(rec).map(([r,c])=>`+${c} ${R[r].n}`);
+  const rs=Object.entries(rec).map(([r,c])=>`+${c} ${place(+r)}`);
+  const dest={};for(const [r,c] of Object.entries(nav))dest[place(+r)]=(dest[place(+r)]||0)+c;
+  const ns=Object.entries(dest).map(([pl,c])=>`${c} colon${c>1?'s':''} vers ${pl==='Port'?'le Port':pl}`);
+  if(ns.length)parts.unshift(`navigue ${ns.join(', ')}`);
   return [...rs,...parts].join(', ')||'aucun effet';
 }
 function endTurn(p,i,moves,steps,pr){
@@ -477,7 +493,7 @@ const ICON={
   F:'<svg viewBox="0 0 20 20"><path d="M2.5 10 10 3.5l7.5 6.5v8h-15z"/></svg>',
   S:'<svg viewBox="0 0 20 20"><path d="M4.2 2.8 10 8.6l5.8-5.8 1.4 1.4L11.4 10l5.8 5.8-1.4 1.4-5.8-5.8-5.8 5.8-1.4-1.4L8.6 10 2.8 4.2z"/></svg>'
 };
-const goodChip=(g,txt)=>`<span class="good" style="background:${GOODS[g].c};color:${GOODS[g].t}">${txt||GOODS[g].n}</span>`;
+const goodChip=(g,txt)=>`<span class="good" style="background:${GOODS[g].c};color:${GOODS[g].t}"><svg viewBox="-1 -1 2 2" aria-hidden="true">${MOTIF(g,1)}</svg>${txt||GOODS[g].n}</span>`;
 const actLine=st=>`<span class="act">${ICON[st.k]}${stepTxt(st)}</span>`;
 function cardHTML(card,i){
   const P=G.players[G.cur],me=!P.ai&&G.ui.mode==='pick';
@@ -515,19 +531,21 @@ function renderMap(){
     h+=`<circle cx="${mx}" cy="${my}" r=".22" fill="#0b3b47" stroke="#d6eef4" stroke-width=".04"/><text x="${mx}" y="${my+.09}" font-size=".26" text-anchor="middle" fill="#d6eef4" font-weight="700">2</text>`;
   }
   R.forEach(r=>h+=`<polygon points="${hexPts(r.x+.12,r.y+.2,1.04)}" fill="#06262f" opacity=".55"/>`);
-  R.forEach(r=>h+=`<polygon points="${hexPts(r.x,r.y,1.07)}" fill="#d8bf82"/>`);
+  R.forEach(r=>h+=`<polygon points="${hexPts(r.x,r.y,1.08)}" fill="${ISL[r.i].rim}"/>`);
   R.forEach(r=>{
-    h+=`<polygon points="${hexPts(r.x,r.y)}" fill="#f3e3b6" stroke="#cbb47b" stroke-width=".03"/>`;
+    const I=ISL[r.i];
+    h+=`<polygon points="${hexPts(r.x,r.y)}" fill="${I.land}" stroke="${I.seam}" stroke-width=".04"/>`;
+    h+=r.k===START?`<text x="${r.x}" y="${r.y-.5}" font-size=".24" text-anchor="middle" fill="${I.rim}" font-family="Zilla Slab,Georgia,serif" font-weight="700">Port</text>`
+      :`<g transform="translate(${r.x} ${r.y-.6}) scale(.13)" opacity=".85">${MOTIF(I.g)}</g>`;
     const o=own[r.k];
-    if(o>=0)h+=`<polygon points="${hexPts(r.x,r.y,.94)}" fill="${col(o)}" opacity="${o===2?.6:.26}"/>`;
-    h+=`<text x="${r.x}" y="${r.y-.56}" font-size=".2" text-anchor="middle" fill="#6e5726" font-family="Source Sans 3,sans-serif" font-weight="600">${r.n}</text>`;
+    if(o>=0)h+=`<polygon points="${hexPts(r.x,r.y,.84)}" fill="none" stroke="#111" stroke-width=".16" stroke-linejoin="round"/><polygon points="${hexPts(r.x,r.y,.84)}" fill="none" stroke="${col(o)}" stroke-width=".09" stroke-linejoin="round"/>`;
   });
   ISL.forEach((I,i)=>{
     const hs=R.filter(r=>r.i===i),x=hs.reduce((a,r)=>a+r.x,0)/hs.length;
     const y=I.up?Math.min(...hs.map(r=>r.y))-1.32:Math.max(...hs.map(r=>r.y))+1.5;
     const o=islOwn[i];
-    h+=`<text x="${x}" y="${y}" font-size=".44" text-anchor="middle" fill="#e6f4f7" font-family="Zilla Slab,Georgia,serif" font-weight="700" font-style="italic">${I.n}</text>`;
-    if(o>=0)h+=`<circle cx="${x+I.n.length*.13+.3}" cy="${y-.14}" r=".15" fill="${col(o)}" stroke="#111" stroke-width=".03"/>`;
+    h+=`<text class="ilab" data-i="${i}" x="${x}" y="${y}" font-size=".44" text-anchor="middle" fill="#e6f4f7" font-family="Zilla Slab,Georgia,serif" font-weight="700" font-style="italic">${I.n}<tspan font-size=".27" font-style="normal" font-weight="600" fill="${I.land}" dx=".15">${GOODS[I.g].n.toLowerCase()}</tspan></text>`;
+    if(o>=0)h+=`<circle class="idot" data-i="${i}" cx="${x}" cy="${y-.14}" r=".15" fill="${col(o)}" stroke="#111" stroke-width=".03"/>`;
   });
   const slots=G.n===2?[[-.32,.14],[.32,.14]]:[[-.38,.02],[.38,.02],[0,.46]];
   R.forEach(r=>{
@@ -544,8 +562,11 @@ function renderMap(){
     h+=`<polygon class="${sel?'':'pulse'}" points="${hexPts(R[r].x,R[r].y,.9)}" fill="none" stroke="${sel?'#ffffff':'#e4572e'}" stroke-width="${sel?.11:.08}"/>`;
     if(cost[r])h+=`<circle cx="${R[r].x+.52}" cy="${R[r].y-.32}" r=".17" fill="#ffd166" stroke="#111" stroke-width=".03"/><text x="${R[r].x+.52}" y="${R[r].y-.25}" font-size=".2" font-weight="700" text-anchor="middle" fill="#111">-${cost[r]}</text>`;
   });
-  R.forEach(r=>h+=`<polygon data-r="${r.k}" points="${hexPts(r.x,r.y)}" fill="transparent" style="cursor:${valid.includes(r.k)?'pointer':'default'}"><title>${r.n} (${ISL[r.i].n})</title></polygon>`);
+  R.forEach(r=>h+=`<polygon data-r="${r.k}" points="${hexPts(r.x,r.y)}" fill="transparent" style="cursor:${valid.includes(r.k)?'pointer':'default'}"><title>${r.k===START?'Port, île Cœur':'Île '+ISL[r.i].n}</title></polygon>`);
   svg.innerHTML=h;
+  /* Pastille de contrôle juste après le nom de l'île, mesuré une fois rendu. */
+  svg.querySelectorAll('.idot').forEach(d=>{const t=svg.querySelector(`.ilab[data-i="${d.dataset.i}"]`);
+    try{const b=t.getBBox();d.setAttribute('cx',b.x+b.width+.28)}catch(e){}});
 }
 function renderPrompt(){
   const u=G.ui,P=G.players[G.cur],el=$('prompt');
@@ -570,7 +591,7 @@ function renderPrompt(){
     const st=u.steps[u.si];
     let t='',d='';
     if(st.k==='R'){t=`Recruter : encore ${u.rem}`;d=`Clique sur le Port ou sur une région où tu as un comptoir. Il te reste ${P.supply} colon${P.supply>1?'s':''} en réserve.`}
-    if(st.k==='N'){t=`Naviguer : ${u.rem} point${u.rem>1?'s':''}`;d=u.src==null?'Clique sur une région d\'où partir.':`Depuis ${R[u.src].n} : clique sur la destination. Le coût est indiqué sur chaque région.`}
+    if(st.k==='N'){t=`Naviguer : ${u.rem} point${u.rem>1?'s':''}`;d=u.src==null?'Clique sur une région d\'où partir.':`Depuis ${u.src===START?'le Port':place(u.src)} : clique sur la destination. Le coût est indiqué sur chaque région.`}
     if(st.k==='F'){t='Fonder un comptoir';d='Clique sur une région où tu as un colon.'}
     if(st.k==='S'){t='Saboter';d='Clique sur une région où tu côtoies un adversaire.'}
     const sab=u.sab!=null?targets(G,G.cur,'S').filter(x=>x.r===u.sab).map(x=>`<button class="b" data-a="q${x.q}">Retirer un colon de ${G.players[x.q].name}</button>`).join(''):'';
