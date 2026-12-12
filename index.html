@@ -74,6 +74,8 @@ table{border-collapse:collapse;width:100%;margin-top:10px;font-size:15px}
 td,th{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line)}
 td:first-child,th:first-child{text-align:left}
 th{font-weight:600;color:var(--dim)}
+td small.nb{font-size:12px;color:var(--dim);font-weight:400}
+.panel p.tnote{margin-top:6px;font-size:13px;color:var(--dim)}
 .rules{padding-top:28px;padding-bottom:48px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 40px}
 .rules h2{font:700 30px/1.1 "Zilla Slab",Georgia,serif;margin:0 0 8px;grid-column:1/-1}
 .rules h3{font:700 19px/1.2 "Zilla Slab",Georgia,serif;margin:14px 0 4px}
@@ -81,8 +83,11 @@ th{font-weight:600;color:var(--dim)}
 .rules ul{padding-left:20px}
 .gt{display:grid;gap:6px;margin-top:6px}
 .gt div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px}
-@media(prefers-reduced-motion:reduce){.card{transition:none}.pulse{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.pulse{animation:none!important}.flash{display:none}}
 @keyframes pu{50%{opacity:.35}}
+/* Coup de l'IA : les cases d'arrivée s'éclairent puis s'effacent en 3 s. */
+@keyframes fl{0%,35%{opacity:.5}100%{opacity:0}}
+.flash{opacity:0;animation:fl 3s ease-out both}
 .pulse{animation:pu 1.4s ease-in-out infinite}
 </style>
 </head>
@@ -445,7 +450,7 @@ function endTurn(p,i,moves,steps,pr){
   G.log.unshift({t:`${subj(p,'prends','prend')} « ${steps.map(stepTxt).join(' puis ')} » (${priceTxt(p,i,pr)}, ${GOODS[card.g].n}) : ${summary(G,p,moves)}.`});
   G.market.splice(i,1);
   if(G.deck.length)G.market.push(G.deck.shift());
-  G.flash=P.ai?[...new Set(moves.flatMap(m=>m.k==='N'?[m.a,m.b]:[m.r]))]:[];
+  G.flash=P.ai?[...new Set(moves.map(m=>m.k==='N'?m.b:m.r))]:[];G.flashAt=Date.now();
   G.lastP=p;G.cur=seat(G);
   if(G.players.every(q=>q.picks>=G.target)){G.over=true;G.ui={mode:'over'};G.log.unshift({t:'Fin de la partie.'});render();return}
   beginTurn();
@@ -581,9 +586,9 @@ function renderMap(){
   R.forEach(r=>{
     const I=ISL[r.i];
     h+=`<polygon points="${hexPts(r.x,r.y)}" fill="${I.land}" stroke="${I.seam}" stroke-width=".04"/>`;
-    /* Régions touchées par le dernier coup de l'IA : teinte dorée sur toute la case, sans contour,
-       pour ne jamais se confondre avec un anneau de contrôle. */
-    if((G.flash||[]).includes(r.k))h+=`<polygon points="${hexPts(r.x,r.y,.96)}" fill="#ffd166" fill-opacity=".45"/>`;
+    /* Cases d'arrivée du coup de l'IA : brève teinte dorée qui s'efface, sans contour pour ne pas se confondre
+       avec un anneau de contrôle. Le délai négatif garde le même instant de l'animation si la carte est redessinée. */
+    if((G.flash||[]).includes(r.k))h+=`<polygon class="flash" style="animation-delay:-${Math.min(Date.now()-(G.flashAt||0),3000)}ms" points="${hexPts(r.x,r.y,.96)}" fill="#ffd166"/>`;
     h+=r.k===START?`<text x="${r.x}" y="${r.y-.5}" font-size="${.24*(k>1?1.2:1)}" text-anchor="middle" fill="#fff" font-family="Zilla Slab,Georgia,serif" font-weight="700">Port</text>`
       :`<g transform="translate(${r.x} ${r.y-.6}) scale(.13)" style="color:${I.rim}">${MOTIF(I.g,1)}</g>`;
     const o=own[r.k];
@@ -642,13 +647,14 @@ function renderPrompt(){
         :`Égalité à ${w.total} points et ${coins(w.P.coins)} avec ${nm(v)}, départagée aux régions : ${w.reg} contre ${v.reg}.`;
     }
     h=`<h2>${title}</h2><p>${why}</p>
-    <table><thead><tr><th>Joueur</th><th>Régions</th><th>Îles</th><th>March.</th><th>Total</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.P.name}</td><td>${r.reg}</td><td>${r.isl}</td><td>${r.goods}</td><td><b>${r.total}</b></td></tr>`).join('')}</tbody></table>
+    <table><thead><tr><th>Joueur</th><th>Régions</th><th>Îles</th><th>March.</th><th>Total</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.P.name}</td><td>${r.reg}</td><td>${r.isl}<small class="nb"> (${r.isl/2})</small></td><td>${r.goods}</td><td><b>${r.total}</b></td></tr>`).join('')}</tbody></table>
+    <p class="tnote">En points : 1 par région, 2 par île (entre parenthèses, le nombre d'îles), plus les marchandises.</p>
     <div class="btns"><button class="b" data-a="new">Rejouer</button></div>`;
   }else if(u.mode==='ai'){
-    h=`<h2>${cap(leN(G.cur))} réfléchit…</h2><p>${u.hl!=null?'Elle a choisi la carte en surbrillance.':'Patiente un instant.'}${G.flash?.length?' Cases teintées d\'or : régions touchées par le coup précédent de l\'IA.':''}</p>`;
+    h=`<h2>${cap(leN(G.cur))} réfléchit…</h2><p>${u.hl!=null?'Elle a choisi la carte en surbrillance.':'Patiente un instant.'}</p>`;
   }else if(u.mode==='pick'){
     const again=played(G)>0&&G.lastP===G.cur;
-    h=`<h2>${G.solo?(again?'À toi, encore une fois':'À toi de jouer'):(again?`${P.name}, encore une fois`:`Au tour de ${P.name}`)}</h2><p>${again?'Nouvelle manche, et personne n\'a plus de pièces que toi : tu joues une deuxième carte de suite. ':''}Choisis une carte dans la rangée.${G.flash?.length?' Cases teintées d\'or : régions touchées par le dernier coup de l\'IA.':''} Tu as <b>${P.coins}</b> pièce${P.coins>1?'s':''} et il te reste <b>${G.target-P.picks}</b> carte${G.target-P.picks>1?'s':''} à jouer.</p>`;
+    h=`<h2>${G.solo?(again?'À toi, encore une fois':'À toi de jouer'):(again?`${P.name}, encore une fois`:`Au tour de ${P.name}`)}</h2><p>${again?'Nouvelle manche, et personne n\'a plus de pièces que toi : tu joues une deuxième carte de suite. ':''}Choisis une carte dans la rangée. Tu as <b>${P.coins}</b> pièce${P.coins>1?'s':''} et il te reste <b>${G.target-P.picks}</b> carte${G.target-P.picks>1?'s':''} à jouer.</p>`;
   }else if(u.mode==='choose'){
     const c=G.market[u.i];
     h=`<h2>Quelle action ?</h2><p>Cette carte propose deux actions, choisis-en une.</p><div class="btns"><button class="b" data-a="o0">${stepTxt(c.a[0])}</button><button class="b" data-a="o1">${stepTxt(c.b[0])}</button>${undo}</div>`;
@@ -681,7 +687,7 @@ function renderPlayers(){
     const r=res[p],cur=p===G.cur&&!G.over;
     const gl=GK.filter(g=>P.goods[g]).map(g=>goodChip(g,`${GOODS[g].n} ${P.goods[g]}`)).join('');
     return `<div class="pl${cur?' cur':''}"><span class="dot" style="background:${PL[p].color}"></span><span class="nm">${P.name}${cur?'<small>à jouer</small>':!G.over&&P.picks>Math.floor(played(G)/G.n)?'<small class="done">a joué cette manche</small>':''}</span><span class="tot">${r.total}</span>
-    <span class="det">${coins(P.coins)} · ${P.picks}/${G.target} cartes · régions ${r.reg} · îles ${r.isl} · marchandises ${r.goods}</span>${gl?`<span class="gl">${gl}</span>`:''}</div>`;
+    <span class="det">${coins(P.coins)} · ${P.picks}/${G.target} cartes<br>${r.reg} région${r.reg>1?'s':''} · ${r.isl/2} île${r.isl>2?'s':''} (${r.isl} pt${r.isl>1?'s':''}) · marchandises ${r.goods} pt${r.goods>1?'s':''}</span>${gl?`<span class="gl">${gl}</span>`:''}</div>`;
   }).join('');
   /* Panneau défilant (3 joueurs, écran bas) : garder le joueur au trait visible. */
   const el=$('players'),c=el.querySelector('.pl.cur');
