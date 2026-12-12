@@ -59,3 +59,21 @@ IA forte contre IA forte, 100 parties par ligne, 100 ms par décision. Écart-ty
 
 Le serpentin (A B B A A B…, le premier joueur joue la dernière carte) supprime l'avantage ; les pièces en plus ne le font pas.
 Le serpentin est la règle du jeu depuis cette mesure. Non mesuré à 3 joueurs.
+
+## Ordres de jeu alternatifs : mesures du 12/12/2026
+
+IA forte à toutes les places, péage complet sauf mention. 200 parties par ligne (300 pour « riche, table »).
+Écart-type ≈ 3,5 points à 2 joueurs, ≈ 3 points à 3 joueurs.
+
+| Ordre | 2 joueurs (A / B) | 3 joueurs (A / B / C) |
+|---|---|---|
+| alterné | 35 / 65 (100 parties) | 24 / 34 / 42 |
+| serpentin | 51 / 49 (100 parties) | 33 / 36 / 31 |
+| jeton tournant | identique au serpentin | 51 / 22 / 23 |
+| le plus pauvre d'abord | 40 / 60 | 40 / 29 / 31 |
+| le plus riche d'abord, égalité au jeton | 47 / 53 | 32 / 34 / 33 |
+| le plus riche d'abord, égalité à l'ordre de la table | 46 / 53 | 33 / 33 / 32 |
+| idem, sans péage | 50 / 47 | 33 / 34 / 27 |
+
+À 3 joueurs, 9 cartes, le serpentin est équilibré ; 8 ou 10 cartes n'apportent rien (8 : 32 / 31 / 37 ; 10 : 27 / 39 / 33).
+Le jeton tournant est très déséquilibré à 3 joueurs, cause non élucidée.
