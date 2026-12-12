@@ -3,7 +3,6 @@
 Petit jeu de draft de cartes et de majorités sur un archipel, jouable dans le navigateur contre une ou deux IA.
 
 - Jeu : `index.html`, autonome (seules les polices viennent de Google Fonts). On l'ouvre directement dans un navigateur.
-- Version en ligne (privée) : https://claude.ai/artifact/QLgKqqyThBijeL2ViT2Akk
 - Les règles sont affichées sous le plateau.
 
 ## Licence
