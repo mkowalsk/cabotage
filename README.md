@@ -8,6 +8,11 @@ Petit jeu de draft de cartes et de majorités sur un archipel, jouable dans le n
 - Version en ligne (privée) : https://claude.ai/artifact/QLgKqqyThBijeL2ViT2Akk
 - Les règles sont affichées sous le plateau.
 
+## Licence
+
+© 2026 Matthieu Kowalski, tous droits réservés. Aucune réutilisation, modification ni redistribution
+sans accord écrit préalable : voir [LICENSE](LICENSE).
+
 ## IA
 
 - **Facile** : gloutonne (meilleure position juste après son coup), avec beaucoup de bruit.
