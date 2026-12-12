@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--deep:#0a3440;--sea:#0e4a5a;--panel:#0c3e4b;--line:#2b6876;--ink:#f4efe2;--dim:#a9c8cc;--card:#f7efd8;--cardink:#1e2a2e;--acc:#e4572e;--gold:#ffd166}
+:root{color-scheme:dark;--deep:#0a3440;--sea:#0e4a5a;--panel:#0c3e4b;--line:#2b6876;--ink:#f4efe2;--dim:#a9c8cc;--card:#f7efd8;--cardink:#1e2a2e;--acc:#22874f;--gold:#ffd166}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--deep);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
@@ -149,7 +149,7 @@ const COST=[0,1,1,2,2,3];
 const GOODS={
   bois:{n:'Bois',c:'#b5834f',t:'#1e2a2e',tab:[0,0,1,1,2,2,3,3,4,4,5]},
   sel:{n:'Sel',c:'#e6e9e4',t:'#1e2a2e',tab:[0,0,1,2,2,3,4,4,5]},
-  epices:{n:'Épices',c:'#76a04f',t:'#1e2a2e',tab:[0,0,1,2,2,3,4,4,5]},
+  epices:{n:'Épices',c:'#c8412f',t:'#fff',tab:[0,0,1,2,2,3,4,4,5]},
   perles:{n:'Perles',c:'#8fc1dc',t:'#1e2a2e',tab:[0,1,1,2,3,4,5]},
   ambre:{n:'Ambre',c:'#f0a202',t:'#1e2a2e',tab:[0,1,2,3,4,5]}
 };
@@ -159,7 +159,7 @@ const ORIG={bois:0,epices:1,perles:2,sel:3,ambre:-1};
 const gpts=(g,c)=>{const t=GOODS[g].tab;return t[Math.min(c,t.length-1)]};
 /* Chaque île a exactement la couleur de sa marchandise (GOODS[g].c) ; rivage et joints plus sombres. */
 const ISL=[{n:'Brume',up:1,g:'bois',rim:'#7a5230',seam:'#966a3f'},
-  {n:'Cœur',up:1,g:'epices',rim:'#3f6328',seam:'#5f8a3d'},
+  {n:'Cœur',up:1,g:'epices',rim:'#7a2318',seam:'#a3382a'},
   {n:'Corail',up:1,g:'perles',rim:'#4f86a6',seam:'#6fa5c3'},
   {n:'Sable',up:0,g:'sel',rim:'#97a099',seam:'#c3c9c2'}];
 ISL.forEach(I=>I.land=GOODS[I.g].c);
@@ -202,7 +202,7 @@ const mk=(code,g,id)=>{
   return {id,op:code.includes('+')?'and':'one',a:code.split('+').map(pa),g};
 };
 const opts=c=>c.op==='or'?[c.a,c.b]:[c.a];
-const PL=[{name:'Toi',color:'#e4572e',tx:'#fff'},{name:'IA Noire',color:'#23272b',tx:'#fff'},{name:'IA Blanche',color:'#f6f3ec',tx:'#111'}];
+const PL=[{name:'Toi',color:'#2a9d5c',tx:'#fff'},{name:'IA Noire',color:'#23272b',tx:'#fff'},{name:'IA Blanche',color:'#f6f3ec',tx:'#111'}];
 
 let G=null,timer=null;
 const $=id=>document.getElementById(id);
@@ -560,7 +560,7 @@ function renderMap(){
   (G.flash||[]).forEach(r=>h+=`<polygon points="${hexPts(R[r].x,R[r].y,.88)}" fill="none" stroke="${G.ui.mode==='pick'?'#ffffff':'#ffd166'}" stroke-width=".06" stroke-dasharray=".2 .12" opacity=".85"/>`);
   valid.forEach(r=>{
     const sel=u.src===r;
-    h+=`<polygon class="${sel?'':'pulse'}" points="${hexPts(R[r].x,R[r].y,.9)}" fill="none" stroke="${sel?'#ffffff':'#e4572e'}" stroke-width="${sel?.11:.08}"/>`;
+    h+=`<polygon class="${sel?'':'pulse'}" points="${hexPts(R[r].x,R[r].y,.9)}" fill="none" stroke="${sel?'#ffffff':'#ffd166'}" stroke-width="${sel?.11:.08}"/>`;
     if(cost[r])h+=`<circle cx="${R[r].x+.52}" cy="${R[r].y-.32}" r=".17" fill="#ffd166" stroke="#111" stroke-width=".03"/><text x="${R[r].x+.52}" y="${R[r].y-.25}" font-size=".2" font-weight="700" text-anchor="middle" fill="#111">-${cost[r]}</text>`;
   });
   R.forEach(r=>h+=`<polygon data-r="${r.k}" points="${hexPts(r.x,r.y)}" fill="transparent" style="cursor:${valid.includes(r.k)?'pointer':'default'}"><title>${r.k===START?'Port, île Cœur':'Île '+ISL[r.i].n}</title></polygon>`);
