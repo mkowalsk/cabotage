@@ -227,9 +227,24 @@ function targets(s,p,k,src,rem){
     else for(let r=0;r<NR;r++)if(r!==src&&D[src][r]<=rem)o.push(r)}
   return o;
 }
-/* Joueur au trait après t cartes jouées. s.order : 'alt' (A B A B…) ou 'snake' (A B B A A B…). */
+/* Joueur au trait. Chaque tour, chacun joue une carte. s.order :
+   'alt' A B C, A B C… ; 'snake' A B C, C B A… ; 'token' le jeton premier joueur passe au voisin : A B C, B C A, C A B… ;
+   'poor' / 'rich' : parmi ceux qui n'ont pas encore joué ce tour, le moins / le plus riche joue (égalité : ordre du jeton) ;
+   'richf' : comme 'rich', mais à égalité on suit l'ordre fixe de la table à partir du premier joueur. */
 const played=s=>s.players.reduce((a,P)=>a+P.picks,0);
-function seat(s,t=played(s)){const n=s.n,r=Math.floor(t/n),k=t%n;return ((s.first||0)+(s.order==='snake'&&r%2?n-1-k:k))%n}
+function seat(s){
+  const n=s.n,t=played(s),r=Math.floor(t/n),k=t%n,f=s.first||0;
+  if(s.order==='snake')return (f+(r%2?n-1-k:k))%n;
+  if(s.order==='token')return (f+r+k)%n;
+  if(s.order==='poor'||s.order==='rich'||s.order==='richf'){
+    let b=-1;
+    for(let j=0;j<n;j++){const q=(f+(s.order==='richf'?0:r)+j)%n,c=s.players[q].coins;
+      if(s.players[q].picks!==r)continue;
+      if(b<0||(s.order==='poor'?c<s.players[b].coins:c>s.players[b].coins))b=q}
+    return b;
+  }
+  return (f+k)%n;
+}
 function strictMax(vals){let best=-1,bv=0,tie=false;vals.forEach((v,p)=>{if(v>bv){bv=v;best=p;tie=false}else if(v===bv&&v>0)tie=true});return tie?-1:best}
 function scoreAll(s){
   const own=R.map((_,r)=>strictMax(s.units[r].map((u,p)=>u+s.city[r][p])));
@@ -379,7 +394,7 @@ function endTurn(p,i,moves,steps,pr){
   G.market.splice(i,1);
   if(G.deck.length)G.market.push(G.deck.shift());
   G.flash=P.ai?[...new Set(moves.flatMap(m=>m.k==='N'?[m.a,m.b]:[m.r]))]:[];
-  G.cur=seat(G);
+  G.lastP=p;G.cur=seat(G);
   if(G.players.every(q=>q.picks>=G.target)){G.over=true;G.ui={mode:'over'};G.log.unshift({t:'Fin de la partie.'});render();return}
   beginTurn();
 }
@@ -536,7 +551,7 @@ function renderPrompt(){
   }else if(u.mode==='ai'){
     h=`<h2>${P.name} réfléchit…</h2><p>${u.hl!=null?'Elle a choisi la carte en surbrillance.':'Patiente un instant.'}</p>`;
   }else if(u.mode==='pick'){
-    const again=played(G)>0&&seat(G,played(G)-1)===G.cur;
+    const again=played(G)>0&&G.lastP===G.cur;
     h=`<h2>${again?'À toi, encore une fois':'À toi de jouer'}</h2><p>${again?'Tour en serpentin : tu enchaînes une deuxième carte. ':''}Choisis une carte dans la rangée. Tu as <b>${P.coins}</b> pièce${P.coins>1?'s':''} et il te reste <b>${G.target-P.picks}</b> carte${G.target-P.picks>1?'s':''} à jouer.</p>`;
   }else if(u.mode==='choose'){
     const c=G.market[u.i];
