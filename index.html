@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cabotage</title>
-<meta name="claude:search" content="Cabotage est un petit jeu de plateau jouable dans le navigateur. On y joue seul contre une ou deux IA, ou à deux ou trois sur le même écran, avec ou sans IA. On achète des cartes dans une rangée dont le prix dépend de la position, le prix allant en péage à qui contrôle l'île d'origine, puis on recrute, navigue et fonde des comptoirs pour contrôler les régions d'un archipel de quatre îles. Plateau hexagonal sur une mer bleu profond et cartes de marchandises. Jeu de draft et de majorités, contrôle de territoire.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
@@ -28,13 +27,15 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-
 #map{grid-area:map}#prompt{grid-area:prompt}#players{grid-area:players}.market{grid-area:market}#logp{grid-area:log}
 #map{width:100%;height:auto;display:block;border-radius:14px}
 button,select,#map{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-@media(max-width:880px){.game{display:flex;flex-direction:column;align-items:stretch}#prompt{order:1}#map{order:2;max-width:none}.market{order:3}#players{order:4}#logp{order:5}}
+/* Le panneau des joueurs ne pèse pas sur la hauteur de la grille : il occupe la place laissée par la carte et défile si besoin (3 joueurs). */
+@media(min-width:881px){#players{align-self:stretch;contain:size;overflow:auto;position:relative}}
+@media(max-width:880px){.game{display:flex;flex-direction:column;align-items:stretch}#prompt{order:1}#map{order:2;max-width:none}#hint,.market{order:3}#players{order:4}#logp{order:5}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .panel h2{font:700 22px/1.15 "Zilla Slab",Georgia,serif;margin:0 0 6px}
 .panel p{margin:0}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .market{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
-.card{background:var(--card);color:var(--cardink);border:3px solid transparent;border-radius:12px;padding:8px;text-align:left;font:inherit;display:flex;flex-direction:column;gap:6px;min-height:150px;cursor:pointer;box-shadow:0 4px 0 #06222b;transition:transform .15s}
+.card{position:relative;background:var(--card);color:var(--cardink);border:3px solid transparent;border-radius:12px;padding:8px;text-align:left;font:inherit;display:flex;flex-direction:column;gap:6px;min-height:150px;cursor:pointer;box-shadow:0 4px 0 #06222b;transition:transform .15s}
 .card:disabled{cursor:default}
 .card.poor{opacity:.5}
 .card.hl{border-color:var(--gold);transform:translateY(-5px)}
@@ -48,7 +49,7 @@ button,select,#map{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 .good svg{width:11px;height:11px;flex:none}
 .good{display:inline-flex;align-items:center;gap:4px;margin-top:auto;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;align-self:flex-start;border:1px solid #0003}
 @media(max-width:640px){.market{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 10px}.market .card{flex:0 0 136px;scroll-snap-align:start}}
-.pl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.pl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .pl:first-of-type{border-top:0;padding-top:0}
 .dot{width:20px;height:20px;border-radius:50%;border:2px solid #111}
 .pl .nm{font-weight:700}
@@ -58,6 +59,14 @@ button,select,#map{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 .pl .det{grid-column:2;font-size:14px;color:var(--dim)}
 .gl{grid-column:1/4;display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .gl .good{margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mini{display:none;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:14px;color:var(--dim)}
+.mini b{color:var(--ink);font-weight:600}
+.mini .dot{display:inline-block;width:12px;height:12px;border-width:1.5px;vertical-align:-1px;margin-right:5px}
+#hint{display:none;margin:0 0 -6px;font-size:13px;color:var(--dim)}
+@media(max-width:880px){.mini{display:flex}}
+@media(max-width:640px){#hint{display:block}}
+#map [data-r]:focus{outline:none}#map [data-r]:focus-visible{stroke:#fff;stroke-width:.12}
 #log{list-style:none;margin:0;padding:0;max-height:240px;overflow:auto;font-size:14px;color:var(--dim)}
 #log li{padding:5px 0;border-top:1px solid #2b687666}
 #log b{color:var(--ink)}
@@ -84,20 +93,18 @@ th{font-weight:600;color:var(--dim)}
     <p>Draft de cartes et majorités sur un archipel, seul contre l'IA ou à plusieurs sur le même écran. Une partie dure une dizaine de minutes.</p>
   </div>
   <div class="bar">
-    <label for="mode" hidden>Joueurs</label>
-    <select id="mode"><option value="1h1a">Toi contre 1 IA</option><option value="1h2a">Toi contre 2 IA</option><option value="2h">2 joueurs</option><option value="2h1a">2 joueurs contre 1 IA</option><option value="3h">3 joueurs</option></select>
-    <label for="lvl" hidden>Niveau</label>
-    <select id="lvl"><option value="forte">IA forte</option><option value="moyenne">IA moyenne</option><option value="facile">IA facile</option></select>
-    <label for="toll" hidden>Péage</label>
-    <select id="toll"><option value="full">Avec péage</option><option value="off">Sans péage</option></select>
+    <select id="mode" aria-label="Joueurs"><option value="1h1a">Toi contre 1 IA</option><option value="1h2a">Toi contre 2 IA</option><option value="2h">2 joueurs</option><option value="2h1a">2 joueurs contre 1 IA</option><option value="3h">3 joueurs</option></select>
+    <select id="lvl" aria-label="Niveau de l'IA"><option value="forte">IA forte</option><option value="moyenne">IA moyenne</option><option value="facile">IA facile</option></select>
+    <select id="toll" aria-label="Péage"><option value="full">Avec péage</option><option value="off">Sans péage</option></select>
     <button class="b" id="new">Nouvelle partie</button>
   </div>
 </header>
 
 <main class="game">
-  <svg id="map" role="img" aria-label="Carte de l'archipel"></svg>
+  <svg id="map" role="group" aria-label="Carte de l'archipel"></svg>
   <section class="panel" id="prompt" aria-live="polite"></section>
   <section class="panel" id="players"></section>
+  <p id="hint">Fais glisser la rangée pour voir les 6 cartes →</p>
   <section class="market" id="market" aria-label="Rangée de cartes"></section>
   <section class="panel" id="logp"><h2>Journal</h2><ul id="log"></ul></section>
 </main>
@@ -108,21 +115,21 @@ th{font-weight:600;color:var(--dim)}
     <h3>But</h3>
     <p>Avoir le plus de points quand chacun a joué toutes ses cartes : 12 cartes à deux joueurs, 9 à trois.</p>
     <h3>Mise en place</h3>
-    <p>Chacun pose 3 colons au Port, au centre de l'île Cœur, et reçoit 12 pièces à deux joueurs ou 10 à trois. Chaque joueur dispose de 14 colons et de 3 comptoirs. Le premier joueur est tiré au sort.</p>
+    <p>Chacun pose 3 colons au Port, au centre de l'île Cœur, et reçoit 12 pièces à deux joueurs ou 10 à trois. Le Port est une région de Cœur comme les autres. Chaque joueur dispose de 14 colons et de 3 comptoirs. Le premier joueur est tiré au sort.</p>
     <h3>Tour de jeu</h3>
-    <p>Prends une carte de la rangée et paie son prix : 0, 1, 1, 2, 2 ou 3 pièces selon sa position. Applique son action, puis garde la carte pour sa marchandise. La rangée glisse vers la gauche et une nouvelle carte arrive à droite.</p>
+    <p>Prends une carte de la rangée et paie son prix : 0, 1, 1, 2, 2 ou 3 pièces selon sa position, la carte de gauche étant gratuite. Applique son action, puis garde la carte pour sa marchandise. La rangée glisse vers la gauche et une nouvelle carte arrive à droite.</p>
     <h3>Qui joue ?</h3>
-    <p>À chaque tour, chacun joue une carte. Le prochain à jouer est, parmi ceux qui n'ont pas encore joué ce tour, celui qui a le plus de pièces. À égalité, on suit l'ordre de la table à partir du premier joueur. Une carte chère fait donc perdre la main ; encaisser un péage peut la redonner.</p>
+    <p>La partie se joue en manches : à chaque manche, chacun joue une carte. Le prochain à jouer est, parmi ceux qui n'ont pas encore joué dans la manche, celui qui a le plus de pièces. À égalité, on suit l'ordre de la table à partir du premier joueur. Une carte chère peut donc te faire passer après les autres à la manche suivante ; encaisser un péage peut te faire passer devant. Le dernier à jouer une manche peut ainsi ouvrir la suivante et jouer deux cartes de suite.</p>
     <h3>Péage</h3>
-    <p id="tollrule">Chaque marchandise vient d'une île : le bois de Brume, les épices de Cœur, les perles de Corail, le sel de Sable. L'ambre n'a pas d'île. Quand tu achètes une carte, les pièces vont au joueur qui contrôle l'île d'origine au moment de l'achat. Si tu la contrôles, tu te paies toi-même. Si personne ne la contrôle, ou pour l'ambre, elles vont à la banque. Sans péage, tout va à la banque.</p>
+    <p>Chaque marchandise vient d'une île : le bois de Brume, les épices de Cœur, les perles de Corail, le sel de Sable. L'ambre n'a pas d'île. Quand tu achètes une carte, les pièces vont au joueur qui contrôle l'île d'origine au moment de l'achat, avant l'action. Si tu la contrôles, tu te paies toi-même, mais il faut quand même avoir les pièces. Si personne ne la contrôle, ou pour l'ambre, elles vont à la banque. Sans péage, tout va à la banque.</p>
   </div>
   <div>
     <h3>Actions</h3>
     <ul>
-      <li><b>Recruter N</b> : pose N colons au Port ou dans une région où tu as un comptoir.</li>
+      <li><b>Recruter N</b> : pose N colons de ta réserve au Port ou dans une région où tu as un comptoir. Réserve vide, le recrutement s'arrête.</li>
       <li><b>Naviguer N</b> : dépense N points pour déplacer tes colons, un par un. Passer d'une région à une région voisine de la même île coûte 1 point. Prendre une route maritime (pointillés) coûte 2 points.</li>
-      <li><b>Fonder</b> : pose un comptoir dans une région où tu as un colon, un seul par région.</li>
-      <li><b>Saboter</b> : retire un colon adverse d'une région où tu as aussi un colon.</li>
+      <li><b>Fonder</b> : pose un comptoir dans une région où tu as un colon, au plus un de tes comptoirs par région. Un comptoir est définitif : il reste même si tes colons partent, et il ne peut pas être saboté.</li>
+      <li><b>Saboter</b> : retire un colon adverse d'une région où tu as aussi un colon. Ce colon retourne dans la réserve de son propriétaire.</li>
       <li><b>A ou B</b> : choisis l'une des deux. <b>A puis B</b> : fais les deux, dans l'ordre.</li>
     </ul>
     <p>Tu peux toujours renoncer au reste d'une action.</p>
@@ -130,7 +137,7 @@ th{font-weight:600;color:var(--dim)}
   <div>
     <h3>Décompte</h3>
     <ul>
-      <li>Chaque région rapporte 1 point au joueur qui y a strictement le plus de pièces. Un comptoir compte comme un colon.</li>
+      <li>Chaque région rapporte 1 point au joueur qui y a strictement le plus de colons et de comptoirs (un comptoir compte comme un colon).</li>
       <li>Chaque île rapporte 2 points au joueur qui y contrôle strictement le plus de régions.</li>
       <li>Les marchandises rapportent des points selon leur nombre :</li>
     </ul>
@@ -154,11 +161,12 @@ const GK=Object.keys(GOODS);
 /* Île d'origine de chaque marchandise (-1 : aucune, le péage va à la banque). */
 const ORIG={bois:0,epices:1,perles:2,sel:3,ambre:-1};
 const gpts=(g,c)=>{const t=GOODS[g].tab;return t[Math.min(c,t.length-1)]};
-/* Chaque île a exactement la couleur de sa marchandise (GOODS[g].c) ; rivage et joints plus sombres. */
-const ISL=[{n:'Brume',up:1,g:'bois',rim:'#7a5230',seam:'#966a3f'},
-  {n:'Cœur',up:1,g:'epices',rim:'#7a2318',seam:'#a3382a'},
-  {n:'Corail',up:1,g:'perles',rim:'#4f86a6',seam:'#6fa5c3'},
-  {n:'Sable',up:0,g:'sel',rim:'#97a099',seam:'#c3c9c2'}];
+/* Chaque île a exactement la couleur de sa marchandise (GOODS[g].c) ; rivage et joints plus sombres.
+   lab : teinte claire du sous-titre sur la mer (contraste ≥ 3,3:1 sur tout le dégradé). */
+const ISL=[{n:'Brume',up:1,g:'bois',rim:'#7a5230',seam:'#966a3f',lab:'#e8c08f'},
+  {n:'Cœur',up:1,g:'epices',rim:'#7a2318',seam:'#a3382a',lab:'#ffb3a3'},
+  {n:'Corail',up:1,g:'perles',rim:'#4f86a6',seam:'#6fa5c3',lab:'#b9dcef'},
+  {n:'Sable',up:0,g:'sel',rim:'#97a099',seam:'#c3c9c2',lab:'#e6e9e4'}];
 ISL.forEach(I=>I.land=GOODS[I.g].c);
 /* Symbole de chaque marchandise, dessiné dans le carré [-1,1]² ; mono : silhouette en currentColor. */
 const MOTIF=(g,mono)=>{const f=c=>mono?'currentColor':c;return {
@@ -167,13 +175,17 @@ const MOTIF=(g,mono)=>{const f=c=>mono?'currentColor':c;return {
   perles:`<circle r=".72" fill="${f('#f4fbff')}" ${mono?'':'stroke="#5e95b3" stroke-width=".18"'}/>${mono?'':'<circle cx="-.22" cy="-.24" r=".2" fill="#fff"/>'}`,
   sel:`<path d="M0-.9.78 0 0 .9-.78 0z" fill="${f('#ffffff')}" ${mono?'':'stroke="#7f8f8f" stroke-width=".15"'}/>`,
   ambre:`<path d="M0-.95C.5-.25.72.15.72.38A.72.72 0 0 1-.72.38C-.72.15-.5-.25 0-.95z" fill="${f('#f0a202')}" ${mono?'':'stroke="#8a5a00" stroke-width=".12"'}/>`}[g]};
-const place=r=>r===START?'Port':ISL[R[r].i].n;
-const HEX=[[0,0,0,'Phare'],[1,0,0,'Lande'],[0.5,1,0,'Grève'],[0,2,0,'Falaise'],
-  [2.5,1,1,'Vignes'],[3.5,1,1,'Moulin'],[3,2,1,'Port'],[2.5,3,1,'Marché'],[3.5,3,1,'Citadelle'],
-  [5,0,2,'Récif'],[6,0,2,'Lagon'],[5.5,1,2,'Palmes'],[6.5,1,2,'Anse'],
-  [5.5,3,3,'Dunes'],[6.5,3,3,'Salines'],[5,4,3,'Pointe'],[6,4,3,'Oasis']];
+/* Régions : colonne, rangée, île, nom, article. */
+const HEX=[[0,0,0,'Phare','le'],[1,0,0,'Lande','la'],[0.5,1,0,'Grève','la'],[0,2,0,'Falaise','la'],
+  [2.5,1,1,'Vignes','les'],[3.5,1,1,'Moulin','le'],[3,2,1,'Port','le'],[2.5,3,1,'Marché','le'],[3.5,3,1,'Citadelle','la'],
+  [5,0,2,'Récif','le'],[6,0,2,'Lagon','le'],[5.5,1,2,'Palmes','les'],[6.5,1,2,'Anse',"l'"],
+  [5.5,3,3,'Dunes','les'],[6.5,3,3,'Salines','les'],[5,4,3,'Pointe','la'],[6,4,3,'Oasis',"l'"]];
 const START=6;
-const R=HEX.map(([c,r,i,n],k)=>({k,c,r,i,n,x:c*S3,y:r*1.5}));
+const R=HEX.map(([c,r,i,n,a],k)=>({k,c,r,i,n,a,x:c*S3,y:r*1.5}));
+/* Nom d'une région avec son article, précédé de « à » (contracté) ou d'une autre préposition : « aux Vignes (Cœur) », « vers le Port ». */
+const loc=(r,prep='')=>{const h=R[r],a=h.a;
+  const s=prep==='à'?(a==='le'?'au ':a==='les'?'aux ':a==='la'?'à la ':"à l'"):(prep?prep+' ':'')+(a==="l'"?a:a+' ');
+  return s+h.n+(r===START?'':` (${ISL[h.i].n})`)};
 const NR=R.length;
 const SEA=[[2,4],[3,7],[5,11],[8,13],[12,14]];
 const D=R.map(a=>R.map(b=>a===b?0:99));
@@ -203,7 +215,7 @@ const PL=[{hn:'Vert',name:'IA Verte',color:'#2a9d5c',tx:'#fff'},{hn:'Noir',name:
 /* Modes de partie : une entrée par place, 1 = IA. Le joueur humain seul s'appelle « Toi ». */
 const MODES={'1h1a':[0,1],'1h2a':[0,1,1],'2h':[0,0],'2h1a':[0,0,1],'3h':[0,0,0]};
 
-let G=null,timer=null;
+let G=null,timer=null,kbd=null;
 const $=id=>document.getElementById(id);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
@@ -212,12 +224,12 @@ function newGame(mode,level,toll){
   const ais=MODES[mode]||MODES['1h1a'],n=ais.length,solo=ais.filter(a=>!a).length===1;
   G={n,mode,solo,level,toll,target:n===2?12:9,cur:Math.floor(Math.random()*n),over:false,log:[],flash:[],
     players:PL.slice(0,n).map((d,j)=>({name:ais[j]?d.name:solo?'Toi':d.hn,ai:!!ais[j],coins:n===2?12:10,goods:Object.fromEntries(GK.map(g=>[g,0])),supply:11,cities:3,picks:0})),
-    units:R.map(()=>Array(n).fill(3*0)),city:R.map(()=>Array(n).fill(0)),
+    units:R.map(()=>Array(n).fill(0)),city:R.map(()=>Array(n).fill(0)),
     deck:shuffle(SPEC.map(([c,g],id)=>mk(c,g,id))),market:[],ui:{mode:'pick'}};
   G.first=G.cur;G.order='rich';G.tie='table';
   G.units[START]=Array(n).fill(3);
   G.market=G.deck.splice(0,6);
-  G.log.unshift({t:`Nouvelle partie. <b>${G.players[G.cur].name}</b> commence.`});
+  G.log.unshift({t:`Nouvelle partie. ${subj(G.cur,'commences','commence')}.`});
   beginTurn();
 }
 
@@ -242,10 +254,11 @@ function targets(s,p,k,src,rem){
     else for(let r=0;r<NR;r++)if(r!==src&&D[src][r]<=rem)o.push(r)}
   return o;
 }
-/* Joueur au trait. Chaque tour, chacun joue une carte. s.order :
+/* Joueur au trait. Chaque manche, chacun joue une carte. Le jeu utilise 'rich' avec le départage 'table' ;
+   les autres ordres et départages ne servent qu'aux mesures de tools/seats.js et tools/selfplay.js. s.order :
    'alt' A B C, A B C… ; 'snake' A B C, C B A… ; 'token' le jeton premier joueur passe au voisin : A B C, B C A, C A B… ;
-   'poor' / 'rich' : parmi ceux qui n'ont pas encore joué ce tour, le moins / le plus riche joue (égalité : ordre du jeton) ;
-   'richf' : comme 'rich', mais à égalité on suit l'ordre fixe de la table à partir du premier joueur. */
+   'poor' / 'rich' : parmi ceux qui n'ont pas encore joué la manche, le moins / le plus riche joue (égalité : s.tie, 'table' par défaut) ;
+   'richf' : comme 'rich', avec toujours le départage 'table'. */
 const played=s=>s.players.reduce((a,P)=>a+P.picks,0);
 function seat(s){
   const n=s.n,t=played(s),r=Math.floor(t/n),k=t%n,f=s.first||0;
@@ -278,7 +291,7 @@ function scoreAll(s){
 }
 
 /* Péage : le prix d'une carte va au joueur qui contrôle l'île d'origine de sa marchandise.
-   s.toll : 'off' (banque), 'full' (tout le prix), 'half' (moitié arrondie au-dessus), 'cap' (1 pièce au plus). */
+   s.toll : 'off' (banque), 'full' (tout le prix) ; variantes réservées aux outils de mesure : 'half' (moitié arrondie au-dessus), 'cap' (1 pièce au plus). */
 function tollTo(s,g){return !s.toll||s.toll==='off'||ORIG[g]<0?-1:scoreAll(s).islOwn[ORIG[g]]}
 function tollAmt(s,c){return s.toll==='cap'?Math.min(c,1):s.toll==='half'?Math.ceil(c/2):c}
 function pay(s,p,i){
@@ -389,8 +402,10 @@ function aiPlan(s,p,level=s.level){
   const cands=[];
   forOptions(s,p,(i,steps,moves)=>cands.push({i,steps,moves:moves.slice(),pre:replyValue(s,p,i),snap:JSON.stringify(s),sum:0,k:0}));
   cands.sort((a,b)=>b.pre-a.pre);
-  const top=cands.slice(0,7),t0=Date.now(),budget=s.budget||700;
-  for(let round=0;round<200&&(round<4||Date.now()-t0<budget);round++)
+  /* Budget : s.budget ms (700 en jeu), au moins 4 simulations par coup. Les outils peuvent fixer s.rounds,
+     un nombre exact de simulations, pour des mesures indépendantes de la charge de la machine. */
+  const top=cands.slice(0,7),t0=Date.now(),budget=s.budget||700,nr=s.rounds;
+  for(let round=0;nr?round<nr:round<200&&(round<4||Date.now()-t0<budget);round++)
     for(const c of top){c.sum+=rollout(JSON.parse(c.snap),p,c.i);c.k++}
   top.forEach(c=>c.v=c.sum/c.k+0.05*c.pre);
   return top.reduce((a,b)=>b.v>a.v?b:a);
@@ -398,25 +413,36 @@ function aiPlan(s,p,level=s.level){
 
 /* ---------- déroulement ---------- */
 const stepTxt=st=>st.k==='R'?`Recruter ${st.n}`:st.k==='N'?`Naviguer ${st.n}`:st.k==='F'?'Fonder':'Saboter';
+/* Noms dans les phrases. Seul contre l'IA, le joueur humain s'appelle « Toi » : on lui parle à la 2ᵉ personne. */
+const isYou=q=>G.solo&&!G.players[q].ai;
+const leN=q=>{const n=G.players[q].name;return /^IA /.test(n)?`l'${n}`:n};
+const deN=q=>{const n=G.players[q].name;return /^IA /.test(n)?`de l'${n}`:`de ${n}`};
+const cap=t=>t[0].toUpperCase()+t.slice(1);
+const subj=(q,v2,v3)=>isYou(q)?`<b>Tu</b> ${v2}`:`<b>${cap(leN(q))}</b> ${v3}`;
+const coins=c=>`${c} pièce${c>1?'s':''}`;
+/* Résumé d'un coup, dans l'ordre des actions ; recrutements et déplacements regroupés par région. */
 function summary(s,p,moves){
-  const parts=[],rec={},nav={};
+  const parts=[],rec=new Map(),nav=new Map();
   for(const m of moves){
-    if(m.k==='R')rec[m.r]=(rec[m.r]||0)+1;
-    else if(m.k==='N')nav[m.b]=(nav[m.b]||0)+1;
-    else if(m.k==='F')parts.push(`comptoir sur ${place(m.r)}`);
-    else if(m.k==='S')parts.push(`sabote ${s.players[m.q].name} sur ${place(m.r)}`);
+    if(m.k==='R'){if(!rec.size)parts.push(rec);rec.set(m.r,(rec.get(m.r)||0)+1)}
+    else if(m.k==='N'){if(!nav.size)parts.push(nav);nav.set(m.b,(nav.get(m.b)||0)+1)}
+    else if(m.k==='F')parts.push(`comptoir ${loc(m.r,'à')}`);
+    else if(m.k==='S')parts.push(`sabotage d'${isYou(m.q)?'un de tes colons':'un colon '+deN(m.q)} ${loc(m.r,'à')}`);
   }
-  const rs=Object.entries(rec).map(([r,c])=>`+${c} ${place(+r)}`);
-  const dest={};for(const [r,c] of Object.entries(nav))dest[place(+r)]=(dest[place(+r)]||0)+c;
-  const ns=Object.entries(dest).map(([pl,c])=>`${c} colon${c>1?'s':''} vers ${pl==='Port'?'le Port':pl}`);
-  if(ns.length)parts.unshift(`navigue ${ns.join(', ')}`);
-  return [...rs,...parts].join(', ')||'aucun effet';
+  return parts.map(x=>x===rec?[...rec].map(([r,c])=>`+${c} ${loc(r,'à')}`).join(', ')
+    :x===nav?[...nav].map(([r,c])=>`${c} colon${c>1?'s':''} ${loc(r,'vers')}`).join(', '):x).join(', ')||'aucun effet';
+}
+/* Prix payé et destinataire, pour le journal : « 2 pièces → l'IA Noire », « 1 pièce → banque ». */
+function priceTxt(p,i,pr){
+  const c=COST[i];if(!c)return 'gratuite';
+  if(!pr||pr.to<0)return `${coins(c)} → banque`;
+  const who=pr.to===p?(isYou(p)?'toi-même':'soi-même'):isYou(pr.to)?'toi':leN(pr.to);
+  return pr.a<c?`${coins(c)}, dont ${pr.a} → ${who} et le reste → banque`:`${coins(c)} → ${who}`;
 }
 function endTurn(p,i,moves,steps,pr){
   const P=G.players[p],card=G.market[i];
   P.goods[card.g]++;P.picks++;
-  const toll=pr&&pr.a?` → ${pr.to===p?'à soi-même':G.players[pr.to].name}`:'';
-  G.log.unshift({t:`<b>${P.name}</b> prend « ${steps.map(stepTxt).join(' puis ')} » (${COST[i]} p.${toll}, ${GOODS[card.g].n}) : ${summary(G,p,moves)}.`});
+  G.log.unshift({t:`${subj(p,'prends','prend')} « ${steps.map(stepTxt).join(' puis ')} » (${priceTxt(p,i,pr)}, ${GOODS[card.g].n}) : ${summary(G,p,moves)}.`});
   G.market.splice(i,1);
   if(G.deck.length)G.market.push(G.deck.shift());
   G.flash=P.ai?[...new Set(moves.flatMap(m=>m.k==='N'?[m.a,m.b]:[m.r]))]:[];
@@ -448,7 +474,9 @@ function humanPick(i){
   G.ui={mode:card.op==='or'?'choose':'step',i,snap,pr,moves:[],steps:card.op==='or'?null:card.a,si:0,rem:0,src:null,sab:null};
   if(G.ui.mode==='step')startStep();else render();
 }
-function startStep(){
+/* Étapes de la carte choisie. Quand la dernière se termine sur un clic de carte, le coup attend une validation
+   (mode 'confirm'), pour pouvoir encore reprendre la carte ; « Terminer cette action » vaut validation. */
+function startStep(explicit){
   const u=G.ui;
   while(u.si<u.steps.length){
     const st=u.steps[u.si];
@@ -457,13 +485,14 @@ function startStep(){
     G.log.unshift({t:`« ${stepTxt(st)} » : rien de possible, action passée.`});
     u.si++;
   }
-  endTurn(G.cur,u.i,u.moves,u.steps,u.pr);
+  if(explicit)return endTurn(G.cur,u.i,u.moves,u.steps,u.pr);
+  u.mode='confirm';render();
 }
-function nextStep(){G.ui.si++;startStep()}
+function nextStep(explicit){G.ui.si++;startStep(explicit)}
 function act(m){doM(G,G.cur,m);G.ui.moves.push(m)}
 function clickRegion(r){
-  const u=G.ui;if(!G||u.mode!=='step')return;
-  const p=G.cur,st=u.steps[u.si];
+  if(!G||G.ui.mode!=='step')return;
+  const u=G.ui,p=G.cur,st=u.steps[u.si];
   if(st.k==='R'){
     if(!targets(G,p,'R').includes(r))return;
     act({k:'R',r});u.rem--;
@@ -498,21 +527,26 @@ const actLine=st=>`<span class="act">${ICON[st.k]}${stepTxt(st)}</span>`;
 function cardHTML(card,i){
   const P=G.players[G.cur],me=!P.ai&&G.ui.mode==='pick';
   const poor=COST[i]>P.coins&&!P.ai;
-  const hl=G.ui.i===i&&(G.ui.mode==='choose'||G.ui.mode==='step')||G.ui.hl===i;
+  const hl=G.ui.i===i&&['choose','step','confirm'].includes(G.ui.mode)||G.ui.hl===i;
   const acts=card.op==='or'?actLine(card.a[0])+'<span class="sep">ou</span>'+actLine(card.b[0]):card.a.map(actLine).join('<span class="sep">puis</span>');
-  const cost=COST[i]?'<i></i>'.repeat(COST[i]):'Gratuit';
-  return `<button class="card${hl?' hl':''}${poor&&!G.over?' poor':''}" data-i="${i}" ${me&&!poor?'':'disabled'} aria-label="Carte ${i+1}, coût ${COST[i]}"><span class="cost">${cost}</span>${tollLine(card,i)}${acts}${goodChip(card.g)}</button>`;
+  const cost=COST[i]?'<i></i>'.repeat(COST[i])+`<span class="sr">Coût : ${coins(COST[i])}.</span>`:'Gratuit';
+  return `<button class="card${hl?' hl':''}${poor&&!G.over?' poor':''}" data-i="${i}" ${me&&!poor?'':'disabled'}><span class="cost">${cost}</span>${tollLine(card,i)}${acts}${goodChip(card.g)}</button>`;
 }
 /* « toi » désigne le joueur humain seul, ou, à plusieurs, le joueur humain au trait. */
 function you(q){const P=G.players[q];return !P.ai&&(G.solo||q===G.cur)}
+/* Ligne de péage d'une carte : bénéficiaire actuel, ou, pour la carte en cours de jeu, celui qui a été payé. */
 function tollLine(card,i){
   if(!G.toll||G.toll==='off'||!COST[i])return '';
-  const o=ORIG[card.g],to=tollTo(G,card.g),a=to>=0?tollAmt(G,COST[i]):0;
+  const u=G.ui,paid=u.i===i&&!!u.pr&&['choose','step','confirm'].includes(u.mode);
+  const o=ORIG[card.g],to=paid?u.pr.to:tollTo(G,card.g),a=paid?u.pr.a:to>=0?tollAmt(G,COST[i]):0;
   const who=to<0?'banque':you(to)?'toi':G.players[to].name;
-  return `<span class="toll">${to>=0?`<i style="background:${PL[to].color}"></i>`:''}${o<0?'Sans île':ISL[o].n} → ${who}${to>=0&&a<COST[i]?` (${a})`:''}</span>`;
+  return `<span class="toll">${to>=0?`<i style="background:${PL[to].color}"></i>`:''}${o<0?'Sans île':ISL[o].n} → ${who}${to>=0&&a<COST[i]?` (${a})`:''}${paid?' (payé)':''}</span>`;
 }
+/* Petit écran : pions, chiffres et badges agrandis. */
+const SMALL=matchMedia('(max-width:640px)');
 function renderMap(){
   const svg=$('map'),{own,islOwn}=scoreAll(G),u=G.ui,p=G.cur,me=!G.players[p].ai;
+  const k=SMALL.matches?1.45:1,kb=SMALL.matches?1.6:1;
   const x0=-S3/2-.6,x1=6.5*S3+S3/2+.6,y0=-1.95,y1=7.95;
   svg.setAttribute('viewBox',`${x0} ${y0} ${x1-x0} ${y1-y0}`);
   let valid=[],cost={};
@@ -530,14 +564,14 @@ function renderMap(){
   for(const [a,b] of SEA){
     const A=R[a],B=R[b],mx=(A.x+B.x)/2,my=(A.y+B.y)/2;
     h+=`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#d6eef4" stroke-width=".07" stroke-dasharray=".18 .16" opacity=".8"/>`;
-    h+=`<circle cx="${mx}" cy="${my}" r=".22" fill="#0b3b47" stroke="#d6eef4" stroke-width=".04"/><text x="${mx}" y="${my+.09}" font-size=".26" text-anchor="middle" fill="#d6eef4" font-weight="700">2</text>`;
+    h+=`<circle cx="${mx}" cy="${my}" r="${.22*k}" fill="#0b3b47" stroke="#d6eef4" stroke-width=".04"/><text x="${mx}" y="${my+.09*k}" font-size="${.26*k}" text-anchor="middle" fill="#d6eef4" font-weight="700">2</text>`;
   }
   R.forEach(r=>h+=`<polygon points="${hexPts(r.x+.12,r.y+.2,1.04)}" fill="#06262f" opacity=".55"/>`);
   R.forEach(r=>h+=`<polygon points="${hexPts(r.x,r.y,1.08)}" fill="${ISL[r.i].rim}"/>`);
   R.forEach(r=>{
     const I=ISL[r.i];
     h+=`<polygon points="${hexPts(r.x,r.y)}" fill="${I.land}" stroke="${I.seam}" stroke-width=".04"/>`;
-    h+=r.k===START?`<text x="${r.x}" y="${r.y-.5}" font-size=".24" text-anchor="middle" fill="#fff" font-family="Zilla Slab,Georgia,serif" font-weight="700">Port</text>`
+    h+=r.k===START?`<text x="${r.x}" y="${r.y-.5}" font-size="${.24*(k>1?1.2:1)}" text-anchor="middle" fill="#fff" font-family="Zilla Slab,Georgia,serif" font-weight="700">Port</text>`
       :`<g transform="translate(${r.x} ${r.y-.6}) scale(.13)" style="color:${I.rim}">${MOTIF(I.g,1)}</g>`;
     const o=own[r.k];
     if(o>=0)h+=`<polygon points="${hexPts(r.x,r.y,.84)}" fill="none" stroke="#111" stroke-width=".16" stroke-linejoin="round"/><polygon points="${hexPts(r.x,r.y,.84)}" fill="none" stroke="${col(o)}" stroke-width=".09" stroke-linejoin="round"/>`;
@@ -546,68 +580,84 @@ function renderMap(){
     const hs=R.filter(r=>r.i===i),x=hs.reduce((a,r)=>a+r.x,0)/hs.length;
     const y=I.up?Math.min(...hs.map(r=>r.y))-1.32:Math.max(...hs.map(r=>r.y))+1.5;
     const o=islOwn[i];
-    h+=`<text class="ilab" data-i="${i}" x="${x}" y="${y}" font-size=".44" text-anchor="middle" fill="#e6f4f7" font-family="Zilla Slab,Georgia,serif" font-weight="700" font-style="italic">${I.n}<tspan font-size=".27" font-style="normal" font-weight="600" fill="${I.land}" dx=".15">${GOODS[I.g].n.toLowerCase()}</tspan></text>`;
-    if(o>=0)h+=`<circle class="idot" data-i="${i}" cx="${x}" cy="${y-.14}" r=".15" fill="${col(o)}" stroke="#111" stroke-width=".03"/>`;
+    h+=`<text class="ilab" data-i="${i}" x="${x}" y="${y}" font-size=".44" text-anchor="middle" fill="#e6f4f7" font-family="Zilla Slab,Georgia,serif" font-weight="700" font-style="italic">${I.n}<tspan font-size="${k>1?.34:.27}" font-style="normal" font-weight="600" fill="${I.lab}" dx=".15">${GOODS[I.g].n.toLowerCase()}</tspan></text>`;
+    /* Pastille du contrôleur de l'île : liseré clair pour rester visible sur la mer, même en noir. */
+    if(o>=0)h+=`<circle class="idot" data-i="${i}" cx="${x}" cy="${y-.14}" r=".19" fill="${col(o)}" stroke="#e6f4f7" stroke-width=".05"><title>Île ${I.n} contrôlée par ${G.players[o].name}</title></circle>`;
   });
-  const slots=G.n===2?[[-.32,.14],[.32,.14]]:[[-.38,.02],[.38,.02],[0,.46]];
+  const slots=G.n===2?(k>1?[[-.36,.14],[.36,.14]]:[[-.32,.14],[.32,.14]]):k>1?[[-.42,0],[.42,0],[0,.52]]:[[-.38,.02],[.38,.02],[0,.46]];
   R.forEach(r=>{
     for(let q=0;q<G.n;q++){
       const n=G.units[r.k][q],c=G.city[r.k][q];if(!n&&!c)continue;
       const sx=r.x+slots[q][0],sy=r.y+slots[q][1];
-      if(c){const cy=n?sy-.34:sy;h+=`<path d="M${sx-.17} ${cy+.12}v-.16l.17-.15.17.15v.16z" fill="${col(q)}" stroke="#111" stroke-width=".035" stroke-linejoin="round"/>`}
-      if(n)h+=`<circle cx="${sx}" cy="${sy}" r=".23" fill="${col(q)}" stroke="#111" stroke-width=".04"/><text x="${sx}" y="${sy+.09}" font-size=".26" font-weight="700" text-anchor="middle" fill="${PL[q].tx}" font-family="Source Sans 3,sans-serif">${n}</text>`;
+      if(c){const cy=n?sy-.34*k:sy;h+=`<path transform="translate(${sx} ${cy}) scale(${k})" d="M-.17 .12v-.16l.17-.15.17.15v.16z" fill="${col(q)}" stroke="#111" stroke-width=".035" stroke-linejoin="round"/>`}
+      if(n)h+=`<circle cx="${sx}" cy="${sy}" r="${.23*k}" fill="${col(q)}" stroke="#111" stroke-width=".04"/><text x="${sx}" y="${sy+.09*k}" font-size="${.26*k}" font-weight="700" text-anchor="middle" fill="${PL[q].tx}" font-family="Source Sans 3,sans-serif">${n}</text>`;
     }
   });
   (G.flash||[]).forEach(r=>h+=`<polygon points="${hexPts(R[r].x,R[r].y,.88)}" fill="none" stroke="${G.ui.mode==='pick'?'#ffffff':'#ffd166'}" stroke-width=".06" stroke-dasharray=".2 .12" opacity=".85"/>`);
+  /* Cases jouables : contour or (ou blanc pour la case de départ choisie) sur un trait sombre, lisible sur toutes les îles. */
   valid.forEach(r=>{
-    const sel=u.src===r;
-    h+=`<polygon class="${sel?'':'pulse'}" points="${hexPts(R[r].x,R[r].y,.9)}" fill="none" stroke="${sel?'#ffffff':'#ffd166'}" stroke-width="${sel?.11:.08}"/>`;
-    if(cost[r])h+=`<circle cx="${R[r].x+.52}" cy="${R[r].y-.32}" r=".17" fill="#ffd166" stroke="#111" stroke-width=".03"/><text x="${R[r].x+.52}" y="${R[r].y-.25}" font-size=".2" font-weight="700" text-anchor="middle" fill="#111">-${cost[r]}</text>`;
+    const sel=u.src===r,pts=hexPts(R[r].x,R[r].y,.93);
+    h+=`<g class="${sel?'':'pulse'}"><polygon points="${pts}" fill="none" stroke="#111" stroke-opacity=".9" stroke-width="${sel?.17:.13}" stroke-linejoin="round"/><polygon points="${pts}" fill="none" stroke="${sel?'#ffffff':'#ffd166'}" stroke-width="${sel?.09:.07}" stroke-linejoin="round"/></g>`;
+    if(cost[r])h+=`<circle cx="${R[r].x+.5}" cy="${R[r].y-.32}" r="${.17*kb}" fill="#ffd166" stroke="#111" stroke-width=".03"/><text x="${R[r].x+.5}" y="${R[r].y-.32+.07*kb}" font-size="${.2*kb}" font-weight="700" text-anchor="middle" fill="#111">-${cost[r]}</text>`;
   });
-  R.forEach(r=>h+=`<polygon data-r="${r.k}" points="${hexPts(r.x,r.y)}" fill="transparent" style="cursor:${valid.includes(r.k)?'pointer':'default'}"><title>${r.k===START?'Port, île Cœur':'Île '+ISL[r.i].n}</title></polygon>`);
+  R.forEach(r=>{const t=`${r.n}, île ${ISL[r.i].n}`,ok=valid.includes(r.k);
+    h+=`<polygon data-r="${r.k}" points="${hexPts(r.x,r.y)}" fill="transparent" ${ok?`tabindex="0" role="button" aria-label="${t}"`:''} style="cursor:${ok?'pointer':'default'}"><title>${t}</title></polygon>`});
   svg.innerHTML=h;
   /* Pastille de contrôle juste après le nom de l'île, mesuré une fois rendu. */
   svg.querySelectorAll('.idot').forEach(d=>{const t=svg.querySelector(`.ilab[data-i="${d.dataset.i}"]`);
-    try{const b=t.getBBox();d.setAttribute('cx',b.x+b.width+.28)}catch(e){}});
+    try{const b=t.getBBox();d.setAttribute('cx',b.x+b.width+.3)}catch(e){}});
 }
 function renderPrompt(){
   const u=G.ui,P=G.players[G.cur],el=$('prompt');
   let h='';
-  const undo='<button class="b ghost" data-a="undo">Annuler le tour</button>';
+  const undo='<button class="b ghost" data-a="undo">Reprendre la carte</button>';
   if(u.mode==='over'){
     const {res}=scoreAll(G);
     const rows=G.players.map((P,p)=>({P,p,...res[p]})).sort((a,b)=>b.total-a.total||b.P.coins-a.P.coins||b.reg-a.reg);
-    const w=rows[0];
-    const v=rows[1],d=w.total-v.total,pl=x=>x>1?'s':'';
-    const vs=G.solo&&!v.P.ai?'toi':v.P.name;
-    const why=d>0?`${d} point${pl(d)} d'avance sur ${vs}.`
-      :w.P.coins>v.P.coins?`Égalité à ${w.total} points, départagée aux pièces : ${w.P.coins} contre ${v.P.coins}.`
-      :w.reg>v.reg?`Égalité à ${w.total} points et ${w.P.coins} pièce${pl(w.P.coins)}, départagée aux régions : ${w.reg} contre ${v.reg}.`
-      :`Égalité parfaite avec ${vs}.`;
-    h=`<h2>${G.solo&&!w.P.ai?'Tu gagnes !':G.solo||w.P.ai?`${w.P.name} l'emporte`:`${w.P.name} gagne !`}</h2><p>${why}</p>
+    const same=(a,b)=>a.total===b.total&&a.P.coins===b.P.coins&&a.reg===b.reg;
+    const w=rows[0],v=rows[1],d=w.total-v.total,pl=x=>x>1?'s':'';
+    const nm=r=>isYou(r.p)?'toi':leN(r.p);
+    const co=rows.filter(r=>same(r,w));
+    let title,why;
+    if(co.length>1){
+      const ns=co.map(nm),list=ns.slice(0,-1).join(', ')+' et '+ns[ns.length-1];
+      title='Égalité parfaite';
+      why=`${cap(list)} terminent à égalité : ${w.total} point${pl(w.total)}, ${coins(w.P.coins)} et ${w.reg} région${pl(w.reg)}.`;
+    }else{
+      title=isYou(w.p)?'Tu gagnes !':G.solo||w.P.ai?`${cap(leN(w.p))} l'emporte`:`${w.P.name} gagne !`;
+      why=d>0?`${d} point${pl(d)} d'avance sur ${nm(v)}.`
+        :w.P.coins>v.P.coins?`Égalité à ${w.total} points avec ${nm(v)}, départagée aux pièces : ${w.P.coins} contre ${v.P.coins}.`
+        :`Égalité à ${w.total} points et ${coins(w.P.coins)} avec ${nm(v)}, départagée aux régions : ${w.reg} contre ${v.reg}.`;
+    }
+    h=`<h2>${title}</h2><p>${why}</p>
     <table><thead><tr><th>Joueur</th><th>Régions</th><th>Îles</th><th>March.</th><th>Total</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.P.name}</td><td>${r.reg}</td><td>${r.isl}</td><td>${r.goods}</td><td><b>${r.total}</b></td></tr>`).join('')}</tbody></table>
     <div class="btns"><button class="b" data-a="new">Rejouer</button></div>`;
   }else if(u.mode==='ai'){
-    h=`<h2>${P.name} réfléchit…</h2><p>${u.hl!=null?'Elle a choisi la carte en surbrillance.':'Patiente un instant.'}</p>`;
+    h=`<h2>${cap(leN(G.cur))} réfléchit…</h2><p>${u.hl!=null?'Elle a choisi la carte en surbrillance.':'Patiente un instant.'}</p>`;
   }else if(u.mode==='pick'){
     const again=played(G)>0&&G.lastP===G.cur;
-    h=`<h2>${G.solo?(again?'À toi, encore une fois':'À toi de jouer'):(again?`${P.name}, encore une fois`:`Au tour de ${P.name}`)}</h2><p>${again?(G.order==='snake'?'Tour en serpentin : tu enchaînes une deuxième carte. ':'Nouveau tour, et tu as le plus de pièces : tu enchaînes une deuxième carte. '):''}Choisis une carte dans la rangée. Tu as <b>${P.coins}</b> pièce${P.coins>1?'s':''} et il te reste <b>${G.target-P.picks}</b> carte${G.target-P.picks>1?'s':''} à jouer.</p>`;
+    h=`<h2>${G.solo?(again?'À toi, encore une fois':'À toi de jouer'):(again?`${P.name}, encore une fois`:`Au tour de ${P.name}`)}</h2><p>${again?'Nouvelle manche, et personne n\'a plus de pièces que toi : tu joues une deuxième carte de suite. ':''}Choisis une carte dans la rangée. Tu as <b>${P.coins}</b> pièce${P.coins>1?'s':''} et il te reste <b>${G.target-P.picks}</b> carte${G.target-P.picks>1?'s':''} à jouer.</p>`;
   }else if(u.mode==='choose'){
     const c=G.market[u.i];
     h=`<h2>Quelle action ?</h2><p>Cette carte propose deux actions, choisis-en une.</p><div class="btns"><button class="b" data-a="o0">${stepTxt(c.a[0])}</button><button class="b" data-a="o1">${stepTxt(c.b[0])}</button>${undo}</div>`;
   }else if(u.mode==='step'){
     const st=u.steps[u.si];
     let t='',d='';
-    if(st.k==='R'){t=`Recruter : encore ${u.rem}`;d=`Clique sur le Port ou sur une région où tu as un comptoir. Il te reste ${P.supply} colon${P.supply>1?'s':''} en réserve.`}
-    if(st.k==='N'){t=`Naviguer : ${u.rem} point${u.rem>1?'s':''}`;d=u.src==null?'Clique sur une région d\'où partir.':`Depuis ${u.src===START?'le Port':place(u.src)} : clique sur la destination. Le coût est indiqué sur chaque région.`}
-    if(st.k==='F'){t='Fonder un comptoir';d='Clique sur une région où tu as un colon.'}
-    if(st.k==='S'){t='Saboter';d='Clique sur une région où tu côtoies un adversaire.'}
-    const sab=u.sab!=null?targets(G,G.cur,'S').filter(x=>x.r===u.sab).map(x=>`<button class="b" data-a="q${x.q}">Retirer un colon de ${G.players[x.q].name}</button>`).join(''):'';
+    if(st.k==='R'){t=`Recruter : encore ${u.rem}`;d=`Choisis le Port ou une région où tu as un comptoir. Il te reste ${P.supply} colon${P.supply>1?'s':''} en réserve.`}
+    if(st.k==='N'){t=`Naviguer : ${u.rem} point${u.rem>1?'s':''}`;d=u.src==null?'Choisis une région d\'où partir.':`Depuis ${loc(u.src)} : choisis la destination. Le coût est indiqué sur chaque région.`}
+    if(st.k==='F'){t='Fonder un comptoir';d='Choisis une région où tu as un colon.'}
+    if(st.k==='S'){t='Saboter';d='Choisis une région où tu côtoies un adversaire.'}
+    const sab=u.sab!=null?targets(G,G.cur,'S').filter(x=>x.r===u.sab).map(x=>`<button class="b" data-a="q${x.q}">Retirer un colon ${deN(x.q)}</button>`).join(''):'';
     const more=u.si<u.steps.length-1?` Ensuite : ${stepTxt(u.steps[u.si+1])}.`:'';
     h=`<h2>${t}</h2><p>${d}${more}</p><div class="btns">${sab}<button class="b ghost" data-a="skip">Terminer cette action</button>${undo}</div>`;
+  }else if(u.mode==='confirm'){
+    h=`<h2>Valider le coup ?</h2><p>Ton action est terminée. Vérifie le résultat sur la carte : tu peux encore reprendre la carte.</p><div class="btns"><button class="b" data-a="ok">Valider</button>${undo}</div>`;
   }
   /* À plusieurs sur le même écran, la pastille du joueur au trait précède le titre. */
   if(!G.solo&&u.mode!=='over')h=h.replace('<h2>',`<h2><span class="dot" style="display:inline-block;vertical-align:-2px;margin-right:8px;background:${PL[G.cur].color}"></span>`);
+  /* Écran étroit : le panneau des joueurs est loin sous la carte, on rappelle pièces et points sous la consigne. */
+  if(u.mode!=='over'){const {res}=scoreAll(G);
+    h+=`<div class="mini" aria-hidden="true">${G.players.map((Q,q)=>`<span><span class="dot" style="background:${PL[q].color}"></span><b>${Q.name}</b> ${coins(Q.coins)} · ${res[q].total} pts</span>`).join('')}</div>`}
   el.innerHTML=h;
 }
 function renderPlayers(){
@@ -615,42 +665,71 @@ function renderPlayers(){
   $('players').innerHTML=G.players.map((P,p)=>{
     const r=res[p],cur=p===G.cur&&!G.over;
     const gl=GK.filter(g=>P.goods[g]).map(g=>goodChip(g,`${GOODS[g].n} ${P.goods[g]}`)).join('');
-    return `<div class="pl"><span class="dot" style="background:${PL[p].color}"></span><span class="nm">${P.name}${cur?'<small>à jouer</small>':!G.over&&P.picks>Math.floor(played(G)/G.n)?'<small class="done">a joué ce tour</small>':''}</span><span class="tot">${r.total}</span>
-    <span class="det">${P.coins} pièce${P.coins>1?'s':''} · ${P.picks}/${G.target} cartes · régions ${r.reg} · îles ${r.isl} · marchandises ${r.goods}</span>${gl?`<span class="gl">${gl}</span>`:''}</div>`;
+    return `<div class="pl${cur?' cur':''}"><span class="dot" style="background:${PL[p].color}"></span><span class="nm">${P.name}${cur?'<small>à jouer</small>':!G.over&&P.picks>Math.floor(played(G)/G.n)?'<small class="done">a joué cette manche</small>':''}</span><span class="tot">${r.total}</span>
+    <span class="det">${coins(P.coins)} · ${P.picks}/${G.target} cartes · régions ${r.reg} · îles ${r.isl} · marchandises ${r.goods}</span>${gl?`<span class="gl">${gl}</span>`:''}</div>`;
   }).join('');
+  /* Panneau défilant (3 joueurs, écran bas) : garder le joueur au trait visible. */
+  const el=$('players'),c=el.querySelector('.pl.cur');
+  if(c&&el.scrollHeight>el.clientHeight){
+    if(c.offsetTop+c.offsetHeight>el.scrollTop+el.clientHeight)el.scrollTop=c.offsetTop+c.offsetHeight-el.clientHeight+8;
+    else if(c.offsetTop<el.scrollTop)el.scrollTop=c.offsetTop-8;
+  }
 }
+/* Partie en cours gardée dans le navigateur ; en pleine action, on garde l'état d'avant la carte choisie. */
+const KEY='cabotage-partie-v1';
+function save(){try{localStorage.setItem(KEY,G.ui.snap||JSON.stringify(G))}catch(e){}}
 function render(){
   renderMap();renderPrompt();renderPlayers();
   $('market').innerHTML=G.market.map(cardHTML).join('');
   $('log').innerHTML=G.log.slice(0,40).map(l=>`<li>${l.t}</li>`).join('');
+  /* Au clavier, garder le focus sur la carte (même région si encore jouable), sinon sur le premier bouton de la consigne. */
+  if(kbd!=null){const m=$('map'),el=m.querySelector(`[data-r="${kbd}"][tabindex]`)||m.querySelector('[data-r][tabindex]');
+    if(el)el.focus({preventScroll:true});else{kbd=null;$('prompt').querySelector('button')?.focus({preventScroll:true})}}
+  save();
 }
 
 /* ---------- événements ---------- */
-$('map').addEventListener('click',e=>{const t=e.target.closest('[data-r]');if(t)clickRegion(+t.dataset.r)});
+$('map').addEventListener('click',e=>{const t=e.target.closest('[data-r]');if(t){kbd=null;clickRegion(+t.dataset.r)}});
+$('map').addEventListener('keydown',e=>{const t=e.target.closest?.('[data-r]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();kbd=+t.dataset.r;clickRegion(kbd)}});
 $('market').addEventListener('click',e=>{const t=e.target.closest('[data-i]');if(t)humanPick(+t.dataset.i)});
 $('prompt').addEventListener('click',e=>{
   const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
   const u=G.ui;
   if(a==='new')return fresh();
   if(a==='undo'&&u.snap){G=JSON.parse(u.snap);return render()}
-  if(a==='skip'&&u.mode==='step')return nextStep();
+  if(a==='ok'&&u.mode==='confirm')return endTurn(G.cur,u.i,u.moves,u.steps,u.pr);
+  if(a==='skip'&&u.mode==='step')return nextStep(true);
   if((a==='o0'||a==='o1')&&u.mode==='choose'){const c=G.market[u.i];u.steps=a==='o0'?c.a:c.b;u.mode='step';u.si=0;return startStep()}
   if(a[0]==='q'&&u.sab!=null){act({k:'S',r:u.sab,q:+a.slice(1)});return nextStep()}
 });
-const fresh=()=>newGame($('mode').value,$('lvl').value,$('toll').value);
+SMALL.addEventListener?.('change',()=>{if(G)render()});
+/* Les menus règlent la prochaine partie. Avant le premier coup, on relance tout de suite ; ensuite, le bouton le signale. */
+const settings=()=>({mode:$('mode').value,level:$('lvl').value,toll:$('toll').value});
+const inProgress=()=>!!G&&!G.over&&(played(G)>0||!!G.ui.snap);
+function fresh(force){
+  if(!force&&inProgress()&&!confirm('Abandonner la partie en cours ?'))return;
+  const c=settings();newGame(c.mode,c.level,c.toll);syncNew();
+}
 const syncLvl=()=>{$('lvl').disabled=!MODES[$('mode').value].includes(1)};
-$('mode').addEventListener('change',syncLvl);
-$('new').addEventListener('click',fresh);
+function syncNew(){
+  const c=settings(),ai=MODES[c.mode].includes(1);
+  const same=!G||c.mode===G.mode&&c.toll===G.toll&&(!ai||c.level===G.level);
+  $('new').textContent=same?'Nouvelle partie':'Relancer avec ces réglages';
+}
+['mode','lvl','toll'].forEach(id=>$(id).addEventListener('change',()=>{syncLvl();if(G&&!G.over&&!inProgress())fresh(true);else syncNew()}));
+$('new').addEventListener('click',()=>fresh());
 $('gt').innerHTML=GK.map(g=>{
-  const t=GOODS[g].tab,steps=[];for(let c=1;c<t.length;c++)if(t[c]>t[c-1])steps.push(`${c} → ${t[c]}`);
-  return `<div>${goodChip(g,`${GOODS[g].n} (${SPEC.filter(s=>s[1]===g).length} cartes, ${ORIG[g]<0?'sans île':ISL[ORIG[g]].n})`)}<span>${steps.join(' · ')}</span></div>`;
+  /* Paliers affichés jusqu'au nombre de cartes de la marchandise : au-delà, inatteignables. */
+  const t=GOODS[g].tab,nc=SPEC.filter(s=>s[1]===g).length,steps=[];
+  for(let c=1;c<=Math.min(nc,t.length-1);c++)if(t[c]>t[c-1])steps.push(`${c} → ${t[c]}`);
+  return `<div>${goodChip(g,`${GOODS[g].n} (${nc} cartes, ${ORIG[g]<0?'sans île':ISL[ORIG[g]].n})`)}<span>${steps.join(' · ')}</span></div>`;
 }).join('');
 
+const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY));return d&&d.players&&d.units&&d.market&&d.ui&&MODES[d.mode]?d:null}catch(e){return null}};
+function resume(d){G=d;$('mode').value=G.mode;$('lvl').value=G.level;$('toll').value=G.toll;syncLvl();syncNew();if(G.ui.mode==='ai')beginTurn();else render()}
+/* Rechargement à chaud de l'environnement de développement, s'il existe ; sinon, reprise de la partie sauvegardée. */
 window.claude?.hot?.snapshot?.(()=>G);
-const start=d=>{
-  if(d&&d.players&&d.units){G=d;if(G.level==='normal')G.level='forte';if(G.first==null){G.order='alt';G.first=((G.cur-played(G))%G.n+G.n)%G.n}G.toll=G.toll||'off';$('toll').value=G.toll;G.mode=G.mode||(G.n===2?'1h1a':'1h2a');G.solo=G.solo??true;$('mode').value=G.mode;syncLvl();$('lvl').value=G.level;if(G.ui.mode==='ai')beginTurn();else render()}
-  else fresh();
-};
+const start=d=>{d=d&&d.players&&d.units?d:load();if(d)resume(d);else fresh(true)};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
