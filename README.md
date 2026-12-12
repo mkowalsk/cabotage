@@ -77,3 +77,19 @@ IA forte à toutes les places, péage complet sauf mention. 200 parties par lign
 
 À 3 joueurs, 9 cartes, le serpentin est équilibré ; 8 ou 10 cartes n'apportent rien (8 : 32 / 31 / 37 ; 10 : 27 / 39 / 33).
 Le jeton tournant est très déséquilibré à 3 joueurs, cause non élucidée.
+
+## Départage à égalité de pièces (règle « le plus riche d'abord ») : mesures du 12/12/2026
+
+IA forte, péage complet. Le départage par le score a été écarté (trop pénible à la table).
+Les deux séries « table » et « jeton » sont cumulées avec les mesures précédentes (450 et 350 parties à 2 joueurs).
+
+| Départage | 2 joueurs : A gagne | 3 joueurs (A / B / C) | Égalités à départager / partie (2 j. / 3 j.) |
+|---|---|---|---|
+| ordre de la table (règle du jeu) | ≈ 45 % (450 parties) | ≈ 31 / 34 / 33 (450 parties) | 1,2 / 3,4 |
+| jeton qui tourne | ≈ 45 % (350 parties) | ≈ 31 / 32 / 36 (350 parties) | 1,6 / 3,3 |
+| celui qui vient de jouer passe après | 37 % (300 parties) | 33 / 36 / 30 (300 parties) | 1,3 / 3,2 |
+
+- Hors premier coup, il n'y a qu'une à trois égalités à départager par partie : le départage pèse peu.
+- « Celui qui vient de jouer passe après » est nettement moins bon à 2 joueurs.
+- Avec la table ou le jeton, il reste un léger avantage au second joueur à 2 joueurs (≈ 55 %, environ 2 écarts-types) ;
+  le serpentin faisait 51 %. À 3 joueurs, rien de significatif.
