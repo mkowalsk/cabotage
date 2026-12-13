@@ -126,7 +126,7 @@ td small.nb{font-size:12px;color:var(--dim);font-weight:400}
     <h3>Qui joue ?</h3>
     <p>La partie se joue en manches : à chaque manche, chacun joue une carte. Le prochain à jouer est, parmi ceux qui n'ont pas encore joué dans la manche, celui qui a le plus de pièces. À égalité, on suit l'ordre de la table à partir du premier joueur. Une carte chère peut donc te faire passer après les autres à la manche suivante ; encaisser un péage peut te faire passer devant. Le dernier à jouer une manche peut ainsi ouvrir la suivante et jouer deux cartes de suite.</p>
     <h3>Péage</h3>
-    <p>Chaque marchandise vient d'une île : le bois de Brume, les épices de Cœur, les perles de Corail, le sel de Sable. L'ambre n'a pas d'île. Quand tu achètes une carte, les pièces vont au joueur qui contrôle l'île d'origine au moment de l'achat, avant l'action. Si tu la contrôles, tu te paies toi-même, mais il faut quand même avoir les pièces. Si personne ne la contrôle, ou pour l'ambre, elles vont à la banque. Sans péage, tout va à la banque.</p>
+    <p>Chaque marchandise vient d'une île : le bois de Brume, les épices de Cœur, les perles de Corail, le sel de Sable. L'ambre n'a pas d'île. Quand tu achètes une carte, les pièces vont au joueur qui contrôle l'île d'origine (voir Contrôle) au moment de l'achat, avant l'action. Si tu la contrôles, tu te paies toi-même, mais il faut quand même avoir les pièces. Si personne ne la contrôle, ou pour l'ambre, elles vont à la banque. Sans péage, tout va à la banque.</p>
   </div>
   <div>
     <h3>Actions</h3>
@@ -138,12 +138,18 @@ td small.nb{font-size:12px;color:var(--dim);font-weight:400}
       <li><b>A ou B</b> : choisis l'une des deux. <b>A puis B</b> : fais les deux, dans l'ordre.</li>
     </ul>
     <p>Tu peux toujours renoncer au reste d'une action.</p>
+    <h3>Comptoirs</h3>
+    <p>Un comptoir sert à trois choses. Il compte comme un colon pour le contrôle de sa région. Il est définitif : même si tes colons partent ou sont sabotés, tu gardes une présence dans la région. Et tu peux y recruter directement, sans repasser par le Port. Il n'agit pas directement sur le péage : il compte seulement à travers le contrôle des régions, donc des îles.</p>
   </div>
   <div>
+    <h3>Contrôle</h3>
+    <p>Une <b>région</b> est contrôlée par le joueur qui y a strictement le plus de colons et de comptoirs, un comptoir comptant comme un colon. À égalité, personne ne la contrôle.</p>
+    <p>Une <b>île</b> est contrôlée par le joueur qui contrôle strictement le plus de ses régions. Ce qui compte, c'est le nombre de régions, pas le nombre de colons : une seule région suffit si personne d'autre n'en contrôle sur l'île, et 8 colons dans une région ne battent pas deux régions tenues par un colon chacune.</p>
+    <p>Le contrôle change à chaque coup. Il décide du péage pendant la partie et des points à la fin. Sur la carte, un anneau de couleur entoure chaque région contrôlée, et une pastille à côté du nom de l'île indique qui la contrôle.</p>
     <h3>Décompte</h3>
     <ul>
-      <li>Chaque région rapporte 1 point au joueur qui y a strictement le plus de colons et de comptoirs (un comptoir compte comme un colon).</li>
-      <li>Chaque île rapporte 2 points au joueur qui y contrôle strictement le plus de régions.</li>
+      <li>Chaque région contrôlée rapporte 1 point.</li>
+      <li>Chaque île contrôlée rapporte 2 points.</li>
       <li>Les marchandises rapportent des points selon leur nombre :</li>
     </ul>
     <div class="gt" id="gt"></div>
@@ -663,7 +669,7 @@ function renderPrompt(){
     let t='',d='';
     if(st.k==='R'){t=`Recruter : encore ${u.rem}`;d=`Choisis le Port ou une région où tu as un comptoir. Il te reste ${P.supply} colon${P.supply>1?'s':''} en réserve.`}
     if(st.k==='N'){t=`Naviguer : ${u.rem} point${u.rem>1?'s':''}`;d=u.src==null?'Choisis une région d\'où partir.':`Depuis ${loc(u.src)} : choisis la destination. Le coût est indiqué sur chaque région.`}
-    if(st.k==='F'){t='Fonder un comptoir';d='Choisis une région où tu as un colon.'}
+    if(st.k==='F'){t='Fonder un comptoir';d='Choisis une région où tu as un colon. Le comptoir y comptera comme un colon, ne pourra pas être saboté, et tu pourras y recruter.'}
     if(st.k==='S'){t='Saboter';d='Choisis une région où tu côtoies un adversaire.'}
     const sab=u.sab!=null?targets(G,G.cur,'S').filter(x=>x.r===u.sab).map(x=>`<button class="b" data-a="q${x.q}">Retirer un colon ${deN(x.q)}</button>`).join(''):'';
     const more=u.si<u.steps.length-1?` Ensuite : ${stepTxt(u.steps[u.si+1])}.`:'';
