@@ -100,6 +100,7 @@ td small.nb{font-size:12px;color:var(--dim);font-weight:400}
   <div class="bar">
     <select id="mode" aria-label="Joueurs"><option value="1h1a">Toi contre 1 IA</option><option value="1h2a">Toi contre 2 IA</option><option value="2h">2 joueurs</option><option value="2h1a">2 joueurs contre 1 IA</option><option value="3h">3 joueurs</option></select>
     <select id="lvl" aria-label="Niveau de l'IA"><option value="forte">IA forte</option><option value="moyenne">IA moyenne</option><option value="facile">IA facile</option></select>
+    <select id="carte" aria-label="Carte"></select>
     <select id="toll" aria-label="Péage"><option value="full">Avec péage</option><option value="off">Sans péage</option></select>
     <button class="b" id="new">Nouvelle partie</button>
   </div>
@@ -119,14 +120,16 @@ td small.nb{font-size:12px;color:var(--dim);font-weight:400}
   <div>
     <h3>But</h3>
     <p>Avoir le plus de points quand chacun a joué toutes ses cartes : 12 cartes à deux joueurs, 9 à trois.</p>
+    <h3>Carte : <span id="r-map"></span></h3>
+    <p id="r-desc"></p>
     <h3>Mise en place</h3>
-    <p>Chacun pose 3 colons au Port, au centre de l'île Cœur, et reçoit 12 pièces à deux joueurs ou 10 à trois. Le Port est une région de Cœur comme les autres. Chaque joueur dispose de 14 colons et de 3 comptoirs. Le premier joueur est tiré au sort.</p>
+    <p>Chacun pose 3 colons au Port, <span id="r-where"></span>, et reçoit 12 pièces à deux joueurs ou 10 à trois. <span id="r-port"></span> Chaque joueur dispose de 14 colons et de 3 comptoirs. Le premier joueur est tiré au sort.</p>
     <h3>Tour de jeu</h3>
     <p>Prends une carte de la rangée et paie son prix : 0, 1, 1, 2, 2 ou 3 pièces selon sa position, la carte de gauche étant gratuite. Applique son action, puis garde la carte pour sa marchandise. La rangée glisse vers la gauche et une nouvelle carte arrive à droite.</p>
     <h3>Qui joue ?</h3>
     <p>La partie se joue en manches : à chaque manche, chacun joue une carte. Le prochain à jouer est, parmi ceux qui n'ont pas encore joué dans la manche, celui qui a le plus de pièces. À égalité, on suit l'ordre de la table à partir du premier joueur. Une carte chère peut donc te faire passer après les autres à la manche suivante ; encaisser un péage peut te faire passer devant. Le dernier à jouer une manche peut ainsi ouvrir la suivante et jouer deux cartes de suite.</p>
     <h3>Péage</h3>
-    <p>Chaque marchandise vient d'une île : le bois de Brume, les épices de Cœur, les perles de Corail, le sel de Sable. L'ambre n'a pas d'île. Quand tu achètes une carte, les pièces vont au joueur qui contrôle l'île d'origine (voir Contrôle) au moment de l'achat, avant l'action. Si tu la contrôles, tu te paies toi-même, mais il faut quand même avoir les pièces. Si personne ne la contrôle, ou pour l'ambre, elles vont à la banque. Sans péage, tout va à la banque.</p>
+    <p>Chaque marchandise vient d'une île : <span id="r-orig"></span> Quand tu achètes une carte, les pièces vont au joueur qui contrôle l'île d'origine (voir Contrôle) au moment de l'achat, avant l'action. Si tu la contrôles, tu te paies toi-même, mais il faut quand même avoir les pièces. Si personne ne la contrôle<span id="r-none"></span>, elles vont à la banque. Sans péage, tout va à la banque.</p>
   </div>
   <div>
     <h3>Actions</h3>
@@ -169,16 +172,12 @@ const GOODS={
   ambre:{n:'Ambre',c:'#f0a202',t:'#1e2a2e',tab:[0,1,2,3,4,5]}
 };
 const GK=Object.keys(GOODS);
-/* Île d'origine de chaque marchandise (-1 : aucune, le péage va à la banque). */
-const ORIG={bois:0,epices:1,perles:2,sel:3,ambre:-1};
 const gpts=(g,c)=>{const t=GOODS[g].tab;return t[Math.min(c,t.length-1)]};
 /* Chaque île a exactement la couleur de sa marchandise (GOODS[g].c) ; rivage et joints plus sombres.
    lab : teinte claire du sous-titre sur la mer (contraste ≥ 3,3:1 sur tout le dégradé). */
-const ISL=[{n:'Brume',up:1,g:'bois',rim:'#7a5230',seam:'#966a3f',lab:'#e8c08f'},
-  {n:'Cœur',up:1,g:'epices',rim:'#7a2318',seam:'#a3382a',lab:'#ffb3a3'},
-  {n:'Corail',up:1,g:'perles',rim:'#4f86a6',seam:'#6fa5c3',lab:'#b9dcef'},
-  {n:'Sable',up:0,g:'sel',rim:'#97a099',seam:'#c3c9c2',lab:'#e6e9e4'}];
-ISL.forEach(I=>I.land=GOODS[I.g].c);
+const PAL={bois:{rim:'#7a5230',seam:'#966a3f',lab:'#e8c08f'},epices:{rim:'#7a2318',seam:'#a3382a',lab:'#ffb3a3'},
+  perles:{rim:'#4f86a6',seam:'#6fa5c3',lab:'#b9dcef'},sel:{rim:'#97a099',seam:'#c3c9c2',lab:'#e6e9e4'},
+  ambre:{rim:'#8a5a00',seam:'#b47a0c',lab:'#ffd27a'}};
 /* Symbole de chaque marchandise, dessiné dans le carré [-1,1]² ; mono : silhouette en currentColor. */
 const MOTIF=(g,mono)=>{const f=c=>mono?'currentColor':c;return {
   bois:`<path d="M0-1 .72.38H-.72z" fill="${f('#6b4321')}"/><path d="M-.16.3h.32v.68h-.32z" fill="${f('#6b4321')}"/>`,
@@ -186,28 +185,8 @@ const MOTIF=(g,mono)=>{const f=c=>mono?'currentColor':c;return {
   perles:`<circle r=".72" fill="${f('#f4fbff')}" ${mono?'':'stroke="#5e95b3" stroke-width=".18"'}/>${mono?'':'<circle cx="-.22" cy="-.24" r=".2" fill="#fff"/>'}`,
   sel:`<path d="M0-.9.78 0 0 .9-.78 0z" fill="${f('#ffffff')}" ${mono?'':'stroke="#7f8f8f" stroke-width=".15"'}/>`,
   ambre:`<path d="M0-.95C.5-.25.72.15.72.38A.72.72 0 0 1-.72.38C-.72.15-.5-.25 0-.95z" fill="${f('#f0a202')}" ${mono?'':'stroke="#8a5a00" stroke-width=".12"'}/>`}[g]};
-/* Régions : colonne, rangée, île, nom, article. */
-const HEX=[[0,0,0,'Phare','le'],[1,0,0,'Lande','la'],[0.5,1,0,'Grève','la'],[0,2,0,'Falaise','la'],
-  [2.5,1,1,'Vignes','les'],[3.5,1,1,'Moulin','le'],[3,2,1,'Port','le'],[2.5,3,1,'Marché','le'],[3.5,3,1,'Citadelle','la'],
-  [5,0,2,'Récif','le'],[6,0,2,'Lagon','le'],[5.5,1,2,'Palmes','les'],[6.5,1,2,'Anse',"l'"],
-  [5.5,3,3,'Dunes','les'],[6.5,3,3,'Salines','les'],[5,4,3,'Pointe','la'],[6,4,3,'Oasis',"l'"]];
-const START=6;
-const R=HEX.map(([c,r,i,n,a],k)=>({k,c,r,i,n,a,x:c*S3,y:r*1.5}));
-/* Nom d'une région avec son article, précédé de « à » (contracté) ou d'une autre préposition : « aux Vignes (Cœur) », « vers le Port ». */
-const loc=(r,prep='')=>{const h=R[r],a=h.a;
-  const s=prep==='à'?(a==='le'?'au ':a==='les'?'aux ':a==='la'?'à la ':"à l'"):(prep?prep+' ':'')+(a==="l'"?a:a+' ');
-  return s+h.n+(r===START?'':` (${ISL[h.i].n})`)};
-const NR=R.length;
-const SEA=[[2,4],[3,7],[5,11],[8,13],[12,14]];
-const D=R.map(a=>R.map(b=>a===b?0:99));
-for(const a of R)for(const b of R){
-  const dr=Math.abs(a.r-b.r),dc=Math.abs(a.c-b.c);
-  if((dr===0&&Math.abs(dc-1)<1e-6)||(dr===1&&Math.abs(dc-.5)<1e-6))D[a.k][b.k]=1;
-}
-for(const [a,b] of SEA){D[a][b]=D[b][a]=2}
-for(let m=0;m<NR;m++)for(let a=0;a<NR;a++)for(let b=0;b<NR;b++)if(D[a][m]+D[m][b]<D[a][b])D[a][b]=D[a][m]+D[m][b];
-
-const SPEC=[['R3','bois'],['R3','sel'],['R3','epices'],['R3','bois'],['R3','perles'],
+/* Paquet de base : action, marchandise. Une carte peut ajouter des cartes, jamais en retirer. */
+const BASE=[['R3','bois'],['R3','sel'],['R3','epices'],['R3','bois'],['R3','perles'],
   ['R2','bois'],['R2','sel'],['R2','epices'],['R2','ambre'],['R2','bois'],['R4','sel'],
   ['N2','epices'],['N2','bois'],['N2','perles'],['N2','sel'],
   ['N3','bois'],['N3','epices'],['N3','sel'],['N3','ambre'],['N3','bois'],
@@ -216,6 +195,62 @@ const SPEC=[['R3','bois'],['R3','sel'],['R3','epices'],['R3','bois'],['R3','perl
   ['S+R1','sel'],['S','ambre'],
   ['R2|N3','bois'],['R2|N3','epices'],['F|R3','perles'],['S|N2','sel'],
   ['R1+N2','ambre'],['R1+N2','bois'],['N2+F','perles']];
+/* Cartes de l'archipel. isl : [nom, marchandise, sous-titre au-dessus (1) ou au-dessous (0)] ; une marchandise vient
+   d'une île au plus, sinon son péage va à la banque. hex : [colonne, rangée, île, nom, article] ; les rangées impaires
+   sont décalées d'une demi-colonne. Toutes les cartes tiennent dans la même grille (colonnes 0 à 6,5, rangées 0 à 4),
+   pour garder la même taille d'écran, et deux îles ne se touchent jamais. sea : routes maritimes, par noms de régions.
+   start : le Port. where : où est le Port, pour les règles. cards : cartes ajoutées au paquet de base (extension). */
+const MAPS={
+  base:{n:'Cabotage',d:"La carte d'origine : quatre îles de quatre régions autour de Cœur, qui en a cinq avec le Port. Une île se prend vite ; la partie se joue sur la deuxième.",
+    where:"au centre de l'île Cœur",
+    isl:[['Brume','bois',1],['Cœur','epices',1],['Corail','perles',1],['Sable','sel',0]],
+    hex:[[0,0,0,'Phare','le'],[1,0,0,'Lande','la'],[0.5,1,0,'Grève','la'],[0,2,0,'Falaise','la'],
+      [2.5,1,1,'Vignes','les'],[3.5,1,1,'Moulin','le'],[3,2,1,'Port','le'],[2.5,3,1,'Marché','le'],[3.5,3,1,'Citadelle','la'],
+      [5,0,2,'Récif','le'],[6,0,2,'Lagon','le'],[5.5,1,2,'Palmes','les'],[6.5,1,2,'Anse',"l'"],
+      [5.5,3,3,'Dunes','les'],[6.5,3,3,'Salines','les'],[5,4,3,'Pointe','la'],[6,4,3,'Oasis',"l'"]],
+    sea:[['Grève','Vignes'],['Falaise','Marché'],['Moulin','Palmes'],['Citadelle','Dunes'],['Anse','Salines']]},
+  cayes:{n:'Les Cayes',d:"Treize régions seulement, toutes à deux ou trois points du Port : on se marche dessus. Chaque région se dispute, le sabotage fait mal, et le comptoir, qu'on ne peut pas saboter, devient un point d'appui.",
+    where:"au centre de l'île Cœur",
+    isl:[['Brume','bois',1],['Cœur','epices',1],['Corail','perles',1],['Sable','sel',0]],
+    hex:[[0.5,1,0,'Phare','le'],[0,2,0,'Lande','la'],[1,2,0,'Grève','la'],
+      [3,0,1,'Vignes','les'],[2.5,1,1,'Moulin','le'],[3.5,1,1,'Marché','le'],[3,2,1,'Port','le'],
+      [5.5,1,2,'Récif','le'],[5,2,2,'Palmes','les'],[6,2,2,'Lagon','le'],
+      [2,4,3,'Dunes','les'],[3,4,3,'Salines','les'],[4,4,3,'Pointe','la']],
+    sea:[['Moulin','Grève'],['Marché','Palmes'],['Port','Salines'],['Grève','Dunes'],['Palmes','Pointe']]},
+  couronne:{n:'La Couronne',d:"Le Port forme à lui seul l'île Cœur, au milieu de quatre îles, dont une cinquième, Fauve, qui donne enfin un péage à l'ambre. Tout le monde part du Port et y recrute : le tenir rapporte 3 points et le péage des épices, mais chaque île est à une traversée, et les comptoirs y deviennent les vrais points d'appui.",
+    where:"seul sur l'île Cœur, au centre",
+    isl:[['Brume','bois',1],['Cœur','epices',1],['Corail','perles',1],['Sable','sel',0],['Fauve','ambre',0]],
+    hex:[[0,0,0,'Phare','le'],[1,0,0,'Lande','la'],[0.5,1,0,'Grève','la'],[1.5,1,0,'Falaise','la'],
+      [3,2,1,'Port','le'],
+      [5,0,2,'Récif','le'],[6,0,2,'Lagon','le'],[4.5,1,2,'Palmes','les'],[5.5,1,2,'Anse',"l'"],
+      [4.5,3,3,'Dunes','les'],[5.5,3,3,'Salines','les'],[5,4,3,'Pointe','la'],[6,4,3,'Oasis',"l'"],
+      [0.5,3,4,'Pinède','la'],[1.5,3,4,'Résinière','la'],[0,4,4,'Tourbière','la'],[1,4,4,'Marais','le']],
+    sea:[['Falaise','Port'],['Palmes','Port'],['Dunes','Port'],['Résinière','Port'],['Grève','Pinède'],['Anse','Salines']]}
+};
+let MAP,ISL,R,NR,SEA,START,ORIG,SPEC,D;
+/* Installe une carte : îles, régions, routes, distances de navigation, paquet. */
+function useMap(id){
+  MAP=MAPS[id]?id:'base';const M=MAPS[MAP];
+  ISL=M.isl.map(([n,g,up])=>({n,g,up,land:GOODS[g].c,...PAL[g]}));
+  R=M.hex.map(([c,r,i,n,a],k)=>({k,c,r,i,n,a,x:c*S3,y:r*1.5}));NR=R.length;
+  const ix=n=>R.findIndex(h=>h.n===n);
+  START=ix('Port');SEA=M.sea.map(([a,b])=>[ix(a),ix(b)]);
+  /* Île d'origine de chaque marchandise (-1 : aucune, le péage va à la banque). */
+  ORIG=Object.fromEntries(GK.map(g=>[g,ISL.findIndex(I=>I.g===g)]));
+  SPEC=BASE.concat(M.cards||[]);
+  D=R.map(a=>R.map(b=>a===b?0:99));
+  for(const a of R)for(const b of R){
+    const dr=Math.abs(a.r-b.r),dc=Math.abs(a.c-b.c);
+    if(a.i===b.i&&((dr===0&&Math.abs(dc-1)<1e-6)||(dr===1&&Math.abs(dc-.5)<1e-6)))D[a.k][b.k]=1;
+  }
+  for(const [a,b] of SEA){D[a][b]=D[b][a]=2}
+  for(let m=0;m<NR;m++)for(let a=0;a<NR;a++)for(let b=0;b<NR;b++)if(D[a][m]+D[m][b]<D[a][b])D[a][b]=D[a][m]+D[m][b];
+}
+useMap('base');
+/* Nom d'une région avec son article, précédé de « à » (contracté) ou d'une autre préposition : « aux Vignes (Cœur) », « vers le Port ». */
+const loc=(r,prep='')=>{const h=R[r],a=h.a;
+  const s=prep==='à'?(a==='le'?'au ':a==='les'?'aux ':a==='la'?'à la ':"à l'"):(prep?prep+' ':'')+(a==="l'"?a:a+' ');
+  return s+h.n+(r===START?'':` (${ISL[h.i].n})`)};
 const pa=t=>({k:t[0],n:t.length>1?+t.slice(1):1});
 const mk=(code,g,id)=>{
   if(code.includes('|')){const [a,b]=code.split('|');return {id,op:'or',a:[pa(a)],b:[pa(b)],g}}
@@ -230,10 +265,10 @@ let G=null,timer=null,kbd=null,promptKey='',promptT=0;
 const $=id=>document.getElementById(id);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
-function newGame(mode,level,toll){
-  clearTimeout(timer);
+function newGame(mode,level,toll,map){
+  clearTimeout(timer);useMap(map);
   const ais=MODES[mode]||MODES['1h1a'],n=ais.length,solo=ais.filter(a=>!a).length===1;
-  G={n,mode,solo,level,toll,target:n===2?12:9,cur:Math.floor(Math.random()*n),over:false,log:[],flash:[],
+  G={n,mode,solo,level,toll,map:MAP,target:n===2?12:9,cur:Math.floor(Math.random()*n),over:false,log:[],flash:[],
     players:PL.slice(0,n).map((d,j)=>({name:ais[j]?d.name:solo?'Toi':d.hn,ai:!!ais[j],coins:n===2?12:10,goods:Object.fromEntries(GK.map(g=>[g,0])),supply:11,cities:3,picks:0})),
     units:R.map(()=>Array(n).fill(0)),city:R.map(()=>Array(n).fill(0)),
     deck:shuffle(SPEC.map(([c,g],id)=>mk(c,g,id))),market:[],ui:{mode:'pick'}};
@@ -563,6 +598,20 @@ function tollLine(card,i){
   const who=to<0?'banque':you(to)?'toi':G.players[to].name;
   return `<span class="toll">${to>=0?`<i style="background:${PL[to].color}"></i>`:''}${o<0?'Sans île':ISL[o].n} → ${who}${to>=0&&a<COST[i]?` (${a})`:''}${paid?' (payé)':''}</span>`;
 }
+/* Vaguelettes sur la mer : positions fixes pour la carte d'origine ; ailleurs, une grille clairsemée,
+   loin des régions et des noms d'îles. */
+function WAVES(){
+  if(MAP==='base')return [[1.2,4.6],[4.4,6.6],[9.8,2.6],[11.6,5.2],[-.6,6.2],[7.6,-1.3],[3.6,-1.4],[8.4,5.6]];
+  const labs=ISL.map(islLabel),w=[];
+  for(let j=0;j<7;j++)for(let i=0;i<7;i++){const x=-.6+i*2+(j%2)*1,y=-1.4+j*1.45;
+    if(R.every(h=>Math.hypot(h.x-x,(h.y-y)*1.2)>1.55)&&labs.every(([lx,ly])=>Math.abs(lx-x)>1.8||Math.abs(ly-.15-y)>.6))w.push([x,y])}
+  return w.filter((_,k)=>k%2===0);
+}
+/* Position du nom d'une île : au-dessus ou au-dessous de ses régions, centré. */
+function islLabel(I,i){
+  const hs=R.filter(r=>r.i===i),x=hs.reduce((a,r)=>a+r.x,0)/hs.length;
+  return [x,I.up?Math.min(...hs.map(r=>r.y))-1.32:Math.max(...hs.map(r=>r.y))+1.5];
+}
 /* Petit écran : pions, chiffres et badges agrandis. */
 const SMALL=matchMedia('(max-width:640px)');
 function renderMap(){
@@ -580,7 +629,7 @@ function renderMap(){
   const col=q=>PL[q].color;
   let h=`<defs><radialGradient id="sg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#16697d"/><stop offset="1" stop-color="#0b3b47"/></radialGradient></defs>`;
   h+=`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="url(#sg)"/>`;
-  [[1.2,4.6],[4.4,6.6],[9.8,2.6],[11.6,5.2],[-.6,6.2],[7.6,-1.3],[3.6,-1.4],[8.4,5.6]].forEach(([x,y])=>{
+  WAVES().forEach(([x,y])=>{
     h+=`<path d="M${x} ${y}q.3-.22.6 0t.6 0" fill="none" stroke="#bfe3ee" stroke-opacity=".25" stroke-width=".05" stroke-linecap="round"/>`});
   for(const [a,b] of SEA){
     const A=R[a],B=R[b],mx=(A.x+B.x)/2,my=(A.y+B.y)/2;
@@ -601,8 +650,7 @@ function renderMap(){
     if(o>=0)h+=`<polygon points="${hexPts(r.x,r.y,.84)}" fill="none" stroke="#111" stroke-width=".16" stroke-linejoin="round"/><polygon points="${hexPts(r.x,r.y,.84)}" fill="none" stroke="${col(o)}" stroke-width=".09" stroke-linejoin="round"/>`;
   });
   ISL.forEach((I,i)=>{
-    const hs=R.filter(r=>r.i===i),x=hs.reduce((a,r)=>a+r.x,0)/hs.length;
-    const y=I.up?Math.min(...hs.map(r=>r.y))-1.32:Math.max(...hs.map(r=>r.y))+1.5;
+    const [x,y]=islLabel(I,i);
     const o=islOwn[i];
     h+=`<text class="ilab" data-i="${i}" x="${x}" y="${y}" font-size=".44" text-anchor="middle" fill="#e6f4f7" font-family="Zilla Slab,Georgia,serif" font-weight="700" font-style="italic">${I.n}<tspan font-size="${k>1?.34:.27}" font-style="normal" font-weight="600" fill="${I.lab}" dx=".15">${GOODS[I.g].n.toLowerCase()}</tspan></text>`;
     /* Pastille du contrôleur de l'île : liseré clair pour rester visible sur la mer, même en noir. */
@@ -732,29 +780,45 @@ $('prompt').addEventListener('click',e=>{
 });
 SMALL.addEventListener?.('change',()=>{if(G)render()});
 /* Les menus règlent la prochaine partie. Avant le premier coup, on relance tout de suite ; ensuite, le bouton le signale. */
-const settings=()=>({mode:$('mode').value,level:$('lvl').value,toll:$('toll').value});
+const settings=()=>({mode:$('mode').value,level:$('lvl').value,toll:$('toll').value,map:$('carte').value});
 const inProgress=()=>!!G&&!G.over&&(played(G)>0||!!G.ui.snap);
 function fresh(force){
   if(!force&&inProgress()&&!confirm('Abandonner la partie en cours ?'))return;
-  const c=settings();newGame(c.mode,c.level,c.toll);syncNew();
+  const c=settings();newGame(c.mode,c.level,c.toll,c.map);syncNew();rules();
 }
 const syncLvl=()=>{$('lvl').disabled=!MODES[$('mode').value].includes(1)};
 function syncNew(){
   const c=settings(),ai=MODES[c.mode].includes(1);
-  const same=!G||c.mode===G.mode&&c.toll===G.toll&&(!ai||c.level===G.level);
+  const same=!G||c.mode===G.mode&&c.toll===G.toll&&c.map===G.map&&(!ai||c.level===G.level);
   $('new').textContent=same?'Nouvelle partie':'Relancer avec ces réglages';
 }
-['mode','lvl','toll'].forEach(id=>$(id).addEventListener('change',()=>{syncLvl();if(G&&!G.over&&!inProgress())fresh(true);else syncNew()}));
+$('carte').innerHTML=Object.entries(MAPS).map(([k,M])=>`<option value="${k}">${M.n}</option>`).join('');
+['mode','lvl','toll','carte'].forEach(id=>$(id).addEventListener('change',()=>{syncLvl();if(G&&!G.over&&!inProgress())fresh(true);else syncNew()}));
 $('new').addEventListener('click',()=>fresh());
-$('gt').innerHTML=GK.map(g=>{
+/* Règles qui dépendent de la carte : description, Port, origine des marchandises, paquet. */
+const ART={bois:'le bois',epices:'les épices',perles:'les perles',sel:'le sel',ambre:"l'ambre"};
+function rules(){
+  const M=MAPS[MAP],pi=R[START].i,alone=R.filter(h=>h.i===pi).length===1,none=GK.filter(g=>ORIG[g]<0);
+  $('r-map').textContent=M.n;
+  const txt=([c,g])=>{const k=mk(c,g,0);return (k.op==='or'?stepTxt(k.a[0])+' ou '+stepTxt(k.b[0]):k.a.map(stepTxt).join(' puis '))+` (${GOODS[g].n.toLowerCase()})`};
+  $('r-desc').textContent=M.d+(M.cards?` Cartes ajoutées : ${M.cards.map(txt).join(', ')}.`:'');
+  $('r-where').textContent=M.where;
+  $('r-port').textContent=alone?`Le Port est une région comme les autres, et forme à lui seul l'île ${ISL[pi].n}.`:`Le Port est une région de ${ISL[pi].n} comme les autres.`;
+  const has=GK.filter(g=>ORIG[g]>=0).map(g=>`${ART[g]} ${/^[AEIOUÉ]/.test(ISL[ORIG[g]].n)?"d'":'de '}${ISL[ORIG[g]].n}`);
+  $('r-orig').textContent=has.join(', ')+'.'+none.map(g=>` ${cap(ART[g])} n'a pas d'île.`).join('');
+  $('r-none').textContent=none.map(g=>`, ou pour ${ART[g]}`).join('');
+  $('gt').innerHTML=GK.map(g=>{
   /* Paliers affichés jusqu'au nombre de cartes de la marchandise : au-delà, inatteignables. */
   const t=GOODS[g].tab,nc=SPEC.filter(s=>s[1]===g).length,steps=[];
   for(let c=1;c<=Math.min(nc,t.length-1);c++)if(t[c]>t[c-1])steps.push(`${c} → ${t[c]}`);
   return `<div>${goodChip(g,`${GOODS[g].n} (${nc} cartes, ${ORIG[g]<0?'sans île':ISL[ORIG[g]].n})`)}<span>${steps.join(' · ')}</span></div>`;
 }).join('');
+}
 
-const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY));return d&&d.players&&d.units&&d.market&&d.ui&&MODES[d.mode]?d:null}catch(e){return null}};
-function resume(d){G=d;$('mode').value=G.mode;$('lvl').value=G.level;$('toll').value=G.toll;syncLvl();syncNew();if(G.ui.mode==='ai')beginTurn();else render()}
+/* Partie sauvegardée avant l'arrivée des cartes : carte d'origine. */
+const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&!d.map)d.map='base';
+  return d&&d.players&&d.units&&d.market&&d.ui&&MODES[d.mode]&&MAPS[d.map]&&d.units.length===MAPS[d.map].hex.length?d:null}catch(e){return null}};
+function resume(d){useMap(d.map||'base');G=d;$('mode').value=G.mode;$('lvl').value=G.level;$('toll').value=G.toll;$('carte').value=G.map;syncLvl();syncNew();rules();if(G.ui.mode==='ai')beginTurn();else render()}
 /* Rechargement à chaud de l'environnement de développement, s'il existe ; sinon, reprise de la partie sauvegardée. */
 window.claude?.hot?.snapshot?.(()=>G);
 const start=d=>{d=d&&d.players&&d.units?d:load();if(d)resume(d);else fresh(true)};

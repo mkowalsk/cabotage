@@ -4,12 +4,12 @@
 // Valeurs par défaut = le jeu : péage full, 700 ms par décision, ordre rich (égalité : ordre de la table), pas de bonus.
 // Le premier joueur alterne : la partie g met A en position g%2. Les égalités parfaites sont comptées à part.
 // Variables d'environnement : ROUNDS (nombre exact de simulations par coup, à la place du budget en ms) et SEED (graine) ;
-// avec les deux, la mesure est reproductible et ne dépend plus de la charge de la machine.
+// avec les deux, la mesure est reproductible et ne dépend plus de la charge de la machine. MAP : la carte (base par défaut).
 const fs=require('fs');
 if(process.env.SEED){let a=+process.env.SEED>>>0;Math.random=()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 const html=fs.readFileSync(process.argv[2],'utf8');
 const code=html.slice(html.indexOf('const S3'),html.indexOf('/* ---------- déroulement'));
-const L=new Function(code+';return {R,START,COST,SPEC,mk,shuffle,GK,aiPlan,doM,scoreAll,pay,seat};')();
+const L=new Function(code+';useMap(process.env.MAP||"base");return {R,START,COST,SPEC,mk,shuffle,GK,aiPlan,doM,scoreAll,pay,seat};')();
 const rounds=+process.env.ROUNDS||0;
 
 function play(levels,toll,budget,order,bonus){

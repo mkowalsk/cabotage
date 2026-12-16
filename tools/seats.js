@@ -6,12 +6,13 @@
 //   TIE    départage pour les ordres poor/rich : table (défaut, celui du jeu) | token | score | last ;
 //   ROUNDS nombre exact de simulations par coup de l'IA forte, à la place du budget en ms :
 //          la force de l'IA ne dépend plus alors de la charge de la machine ;
-//   SEED   graine du hasard (entier) : avec ROUNDS, la mesure est reproductible.
+//   SEED   graine du hasard (entier) : avec ROUNDS, la mesure est reproductible ;
+//   MAP    carte (clé de MAPS dans index.html : base, cayes, couronne), base par défaut.
 const fs=require('fs');
 if(process.env.SEED){let a=+process.env.SEED>>>0;Math.random=()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 const html=fs.readFileSync(process.argv[2],'utf8');
 const code=html.slice(html.indexOf('const S3'),html.indexOf('/* ---------- déroulement'));
-const L=new Function(code+';return {R,START,SPEC,mk,shuffle,GK,aiPlan,doM,scoreAll,pay,seat};')();
+const L=new Function(code+';useMap(process.env.MAP||"base");return {R,START,SPEC,mk,shuffle,GK,aiPlan,doM,scoreAll,pay,seat};')();
 
 const [,,,np,N,toll='full',order='rich',tgt,level='forte',budget='700']=process.argv;
 const n=+np,target=tgt?+tgt:(n===2?12:9),rounds=+process.env.ROUNDS||0;

@@ -6,6 +6,16 @@ seul contre une ou deux IA, ou à deux ou trois sur le même écran, avec ou san
 - Jouer en ligne : https://mkowalsk.github.io/cabotage/
 - Jeu : `index.html`, autonome (seules les polices viennent de Google Fonts). On l'ouvre directement dans un navigateur.
 - Les règles sont affichées sous le plateau.
+- Plusieurs cartes de l'archipel, au choix dans les réglages ; elles sont décrites dans `MAPS` (index.html).
+  Une carte peut ajouter des cartes au paquet de base (extension), jamais en retirer.
+
+## Outils de mesure
+
+Sous Node, sur la logique du jeu extraite d'`index.html` (variables `MAP`, `ROUNDS`, `SEED`, voir l'en-tête de chaque fichier) :
+
+- `tools/seats.js` : avantage de place entre IA identiques ;
+- `tools/selfplay.js` : deux niveaux d'IA l'un contre l'autre ;
+- `tools/maps.js` : géométrie des cartes (`check`) et statistiques détaillées par partie, pour comparer les cartes.
 
 ## Licence
 
