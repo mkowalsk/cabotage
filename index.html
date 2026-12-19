@@ -128,18 +128,19 @@ td small.nb{font-size:12px;color:var(--dim);font-weight:400}
     <h3>Mise en place</h3>
     <p>Chacun pose 3 colons au Port, <span id="r-where"></span>, et reçoit 12 pièces à deux joueurs ou 10 à trois. <span id="r-port"></span> Chaque joueur dispose de 14 colons et de 3 comptoirs. Le premier joueur est tiré au sort.</p>
     <h3>Tour de jeu</h3>
-    <p>Prends une carte de la rangée et paie son prix : 0, 1, 1, 2, 2 ou 3 pièces selon sa position, la carte de gauche étant gratuite. Applique son action, puis garde la carte pour sa marchandise. La rangée glisse vers la gauche et une nouvelle carte arrive à droite.</p>
+    <p>Prends une des 6 cartes de la rangée et paie son prix : 0, 1, 1, 2, 2 ou 3 pièces selon sa position, la carte de gauche étant gratuite. On ne peut pas prendre une carte qu'on ne peut pas payer. Applique son action, puis garde la carte pour sa marchandise, même si l'action n'a rien donné. La rangée glisse vers la gauche et une nouvelle carte arrive à droite.</p>
     <h3>Qui joue ?</h3>
     <p>La partie se joue en manches : à chaque manche, chacun joue une carte. Le prochain à jouer est, parmi ceux qui n'ont pas encore joué dans la manche, celui qui a le plus de pièces. À égalité, on suit l'ordre de la table à partir du premier joueur. Une carte chère peut donc te faire passer après les autres à la manche suivante ; encaisser un péage peut te faire passer devant. Le dernier à jouer une manche peut ainsi ouvrir la suivante et jouer deux cartes de suite.</p>
     <h3>Péage</h3>
     <p>Chaque marchandise vient d'une île : <span id="r-orig"></span> Quand tu achètes une carte, les pièces vont au joueur qui contrôle l'île d'origine (voir Contrôle) au moment de l'achat, avant l'action. Si tu la contrôles, tu te paies toi-même, mais il faut quand même avoir les pièces. Si personne ne la contrôle<span id="r-none"></span>, elles vont à la banque. Sans péage, tout va à la banque.</p>
+    <p>Les pièces ne rapportent pas de points. Elles servent à acheter les cartes, à décider qui joue, et à départager les égalités.</p>
   </div>
   <div>
     <h3>Actions</h3>
     <ul>
-      <li><b>Recruter N</b> : pose N colons de ta réserve au Port ou dans une région où tu as un comptoir. Réserve vide, le recrutement s'arrête.</li>
-      <li><b>Naviguer N</b> : dépense N points pour déplacer tes colons, un par un. Passer d'une région à une région voisine de la même île coûte 1 point. Prendre une route maritime (pointillés) coûte 2 points.</li>
-      <li><b>Fonder</b> : pose un comptoir dans une région où tu as un colon, au plus un de tes comptoirs par région. Un comptoir est définitif : il reste même si tes colons partent, et il ne peut pas être saboté.</li>
+      <li><b>Recruter N</b> : pose N colons de ta réserve au Port ou dans des régions où tu as un comptoir, répartis comme tu veux. Réserve vide, le recrutement s'arrête.</li>
+      <li><b>Naviguer N</b> : dépense N points pour déplacer tes colons, un par un. Passer d'une région à une région voisine de la même île coûte 1 point. Prendre une route maritime (pointillés) coûte 2 points. Un même colon peut faire plusieurs pas, et tu peux répartir les points entre plusieurs colons. Les points non dépensés sont perdus.</li>
+      <li><b>Fonder</b> : pose un comptoir dans une région où tu as un colon, au plus un de tes comptoirs par région. Le colon reste en place. Un comptoir est définitif : il reste même si tes colons partent, et il ne peut pas être saboté.</li>
       <li><b>Saboter</b> : retire un colon adverse d'une région où tu as aussi un colon. Ce colon retourne dans la réserve de son propriétaire.</li>
       <li><b>A ou B</b> : choisis l'une des deux. <b>A puis B</b> : fais les deux, dans l'ordre.</li>
     </ul>
@@ -156,10 +157,10 @@ td small.nb{font-size:12px;color:var(--dim);font-weight:400}
     <ul>
       <li>Chaque région contrôlée rapporte 1 point.</li>
       <li>Chaque île contrôlée rapporte 2 points.</li>
-      <li>Les marchandises rapportent des points selon leur nombre :</li>
+      <li>Les marchandises rapportent des points selon le nombre de cartes de chaque sorte. « 4 → 2 » au bois veut dire que 4 cartes de bois rapportent 2 points en tout :</li>
     </ul>
     <div class="gt" id="gt"></div>
-    <p style="margin-top:10px">En cas d'égalité, le joueur qui a le plus de pièces gagne, puis celui qui contrôle le plus de régions.</p>
+    <p style="margin-top:10px">En cas d'égalité, le joueur qui a le plus de pièces gagne, puis celui qui contrôle le plus de régions. Si l'égalité demeure, les ex-æquo se partagent la victoire.</p>
   </div>
 </section>
 
