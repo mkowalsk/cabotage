@@ -534,7 +534,7 @@ function whyNot(st){
   return ['aucun déplacement possible','aucun déplacement possible'];
 }
 /* Étapes de la carte choisie. Le coup ne se termine que sur « Valider » (mode 'confirm') : jusque-là,
-   on peut reprendre la carte. Une action impossible est passée, avec sa raison. */
+   on peut recommencer le coup (la carte retourne dans la rangée). Une action impossible est passée, avec sa raison. */
 function startStep(){
   const u=G.ui;
   while(u.si<u.steps.length){
@@ -685,7 +685,7 @@ function renderMap(){
 function renderPrompt(){
   const u=G.ui,P=G.players[G.cur],el=$('prompt');
   let h='';
-  const undo='<button class="b ghost" data-a="undo">Reprendre la carte</button>';
+  const undo='<button class="b ghost" data-a="undo">Recommencer le coup</button>';
   if(u.mode==='over'){
     const {res}=scoreAll(G);
     const rows=G.players.map((P,p)=>({P,p,...res[p]})).sort((a,b)=>b.total-a.total||b.P.coins-a.P.coins||b.reg-a.reg);
@@ -728,7 +728,7 @@ function renderPrompt(){
     h=`<h2>${t}</h2><p>${d}${more}</p><div class="btns">${sab}<button class="b ghost" data-a="skip">Terminer cette action</button>${undo}</div>`;
   }else if(u.mode==='confirm'){
     const why=(u.skipped||[]).join(' ');
-    h=`<h2>Valider le coup ?</h2><p>${why?why+' Tu gardes quand même la carte pour sa marchandise. ':'Ton action est terminée. Vérifie le résultat sur la carte. '}Tu peux encore reprendre la carte.</p><div class="btns"><button class="b" data-a="ok">Valider</button>${undo}</div>`;
+    h=`<h2>Valider le coup ?</h2><p>${why?why+' Tu gardes quand même la carte pour sa marchandise. ':'Ton action est terminée. Vérifie le résultat sur la carte. '}Tu peux encore recommencer : la carte retourne dans la rangée et tu en choisis une autre, ou la même.</p><div class="btns"><button class="b" data-a="ok">Valider</button>${undo}</div>`;
   }
   /* À plusieurs sur le même écran, la pastille du joueur au trait précède le titre. */
   if(!G.solo&&u.mode!=='over')h=h.replace('<h2>',`<h2><span class="dot" style="display:inline-block;vertical-align:-2px;margin-right:8px;background:${PL[G.cur].color}"></span>`);
