@@ -1,6 +1,7 @@
 # Cabotage
 
-Petit jeu de draft de cartes et de majorités sur un archipel, jouable dans le navigateur :
+Petit jeu de commerce et de majorités sur un archipel (chacun joue ses cartes, visibles de tous,
+ou paie un adversaire pour jouer les siennes), jouable dans le navigateur :
 seul contre une ou deux IA, ou à deux ou trois sur le même écran, avec ou sans IA.
 
 - Jouer en ligne : https://mkowalsk.github.io/cabotage/

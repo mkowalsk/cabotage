@@ -1,5 +1,5 @@
 // Avantage de place : N IA identiques jouent l'une contre l'autre ; on compte les victoires par place.
-// Usage : node tools/seats.js index.html <joueurs> <parties> [péage off|full|half|cap] [ordre rich|richf|snake|alt|token|poor] [cartes par joueur] [niveau] [budget_ms]
+// Usage : node tools/seats.js index.html <joueurs> <parties> [péage off|full] [ordre rich|richf|snake|alt|token|poor] [cartes par joueur] [niveau] [budget_ms]
 // Valeurs par défaut = le jeu : péage full, ordre rich, 12 cartes à 2 joueurs et 9 à 3, IA forte, 700 ms.
 // Place 0 = A (joue la première carte), 1 = B, 2 = C.
 // Variables d'environnement :
@@ -12,20 +12,20 @@ const fs=require('fs');
 if(process.env.SEED){let a=+process.env.SEED>>>0;Math.random=()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 const html=fs.readFileSync(process.argv[2],'utf8');
 const code=html.slice(html.indexOf('const S3'),html.indexOf('/* ---------- déroulement'));
-const L=new Function(code+';useMap(process.env.MAP||"base");return {R,START,SPEC,mk,shuffle,GK,aiPlan,doM,scoreAll,pay,seat};')();
+const L=new Function(code+';useMap(process.env.MAP||"base");return {R,START,SPEC,mk,shuffle,GK,aiPlan,doM,scoreAll,pay,seat,deal,refill,HAND,COINS};')();
 
 const [,,,np,N,toll='full',order='rich',tgt,level='forte',budget='700']=process.argv;
 const n=+np,target=tgt?+tgt:(n===2?12:9),rounds=+process.env.ROUNDS||0;
-// 36 cartes, 6 en rangée : au-delà de 30 cartes jouées la rangée se vide.
-if(!(n>=2&&n<=3)||!(target>0)||n*target>30||!['snake','alt','token','poor','rich','richf'].includes(order)||!['off','full','half','cap'].includes(toll)){
+// Au-delà, la pioche ne suffit plus à garder les mains pleines jusqu'à la fin.
+if(!(n>=2&&n<=3)||!(target>0)||n*(target+L.HAND)>L.SPEC.length||!['snake','alt','token','poor','rich','richf'].includes(order)||!['off','full'].includes(toll)){
   console.error(`Paramètres invalides : ${n} joueurs × ${target} cartes, ordre=${order}, péage=${toll}`);process.exit(1)}
 
 function play(){
   const s={n,toll,budget:+budget,rounds,order,tie:process.env.TIE||'table',first:0,target,
-    players:Array.from({length:n},()=>({coins:n===2?12:10,goods:Object.fromEntries(L.GK.map(g=>[g,0])),supply:11,cities:3,picks:0})),
+    players:Array.from({length:n},()=>({coins:L.COINS,goods:Object.fromEntries(L.GK.map(g=>[g,0])),supply:11,cities:3,picks:0})),
     units:L.R.map(()=>Array(n).fill(0)),city:L.R.map(()=>Array(n).fill(0)),
     deck:L.shuffle(L.SPEC.map(([c,g],id)=>L.mk(c,g,id))),market:[]};
-  s.units[L.START]=Array(n).fill(3);s.market=s.deck.splice(0,6);
+  s.units[L.START]=Array(n).fill(3);L.deal(s);
   let last=-1,ties=0,dbl=0;
   while(s.players.some(P=>P.picks<s.target)){
     const t=s.players.reduce((a,P)=>a+P.picks,0),r=Math.floor(t/n);
@@ -34,7 +34,7 @@ function play(){
     const cur=L.seat(s);if(cur===s.lastP)dbl++;
     const pl=L.aiPlan(s,cur,level),P=s.players[cur],card=s.market[pl.i];
     L.pay(s,cur,pl.i);pl.moves.forEach(m=>L.doM(s,cur,m));P.goods[card.g]++;P.picks++;
-    s.market.splice(pl.i,1);if(s.deck.length)s.market.push(s.deck.shift());
+    L.refill(s,pl.i);
     last=cur;s.lastP=cur;
   }
   const res=L.scoreAll(s).res.map((r,p)=>({t:r.total,p,c:s.players[p].coins,reg:r.reg}));
