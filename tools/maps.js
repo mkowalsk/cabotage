@@ -11,7 +11,7 @@ const fs=require('fs');
 if(process.env.SEED){let a=+process.env.SEED>>>0;Math.random=()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 const html=fs.readFileSync(process.argv[2],'utf8');
 const code=html.slice(html.indexOf('const S3'),html.indexOf('/* ---------- déroulement'));
-const L=new Function(code+';return {MAPS,useMap,get:()=>({R,ISL,START,SPEC,D,ORIG,NR}),mk,shuffle,GK,aiPlan,doM,scoreAll,pay,seat,deal,refill,COINS};')();
+const L=new Function(code+';return {MAPS,useMap,get:()=>({R,ISL,START,SPEC,D,ORIG,NR}),mk,shuffle,GK,aiPlan,doM,scoreAll,pay,seat,deal,refill,COINS,TARGET,deckSpec};')();
 
 if(process.argv[3]==='check'){
   for(const id of Object.keys(L.MAPS)){
@@ -34,10 +34,10 @@ L.useMap(map);const {R,ISL,START,SPEC,NR,ORIG}=L.get();
 const n=+np,levels=lv.split(','),rounds=+process.env.ROUNDS||0;
 function play(g){
   const lvAt=p=>levels[((p-g)%n+n)%n%levels.length];
-  const s={n,toll:'full',budget:700,rounds,order:'rich',tie:'table',first:0,target:n===2?12:9,
+  const s={n,toll:'full',budget:700,rounds,order:'rich',tie:'table',first:0,target:L.TARGET[n],
     players:Array.from({length:n},()=>({coins:L.COINS,goods:Object.fromEntries(L.GK.map(g=>[g,0])),supply:11,cities:3,picks:0})),
     units:R.map(()=>Array(n).fill(0)),city:R.map(()=>Array(n).fill(0)),
-    deck:L.shuffle(SPEC.map(([c,g],id)=>L.mk(c,g,id))),market:[]};
+    deck:L.shuffle(L.deckSpec(n).map(([c,g],id)=>L.mk(c,g,id))),market:[]};
   s.units[START]=Array(n).fill(3);L.deal(s);
   const st=Array.from({length:n},()=>({buy:0,sale:0,tollIn:0,tollOut:0,nav:0,recP:0,recC:0,cityPort:0,cityFar:0,firstIsl:-1}));
   let t=0;

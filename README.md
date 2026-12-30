@@ -2,7 +2,7 @@
 
 Petit jeu de commerce et de majorités sur un archipel (chacun joue ses cartes, visibles de tous,
 ou paie un adversaire pour jouer les siennes), jouable dans le navigateur :
-seul contre une ou deux IA, ou à deux ou trois sur le même écran, avec ou sans IA.
+seul contre une à trois IA, ou de deux à quatre sur le même écran, avec ou sans IA.
 
 - Jouer en ligne : https://mkowalsk.github.io/cabotage/
 - Jeu : `index.html`, autonome (seules les polices viennent de Google Fonts). On l'ouvre directement dans un navigateur.

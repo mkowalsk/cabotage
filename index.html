@@ -29,7 +29,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-
 #map{grid-area:map}#prompt{grid-area:prompt}#players{grid-area:players}.market{grid-area:market}#logp{grid-area:log}
 #map{width:100%;height:auto;display:block;border-radius:14px}
 button,select,#map{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-/* Le panneau des joueurs ne pèse pas sur la hauteur de la grille : il occupe la place laissée par la carte et défile si besoin (3 joueurs). */
+/* Le panneau des joueurs ne pèse pas sur la hauteur de la grille : il occupe la place laissée par la carte et défile si besoin (3 ou 4 joueurs). */
 @media(min-width:881px){#players{align-self:stretch;contain:size;overflow:auto;position:relative}}
 @media(max-width:880px){.game{display:flex;flex-direction:column;align-items:stretch}#prompt{order:1}#map{order:2;max-width:none}.market{order:3}#players{order:4}#logp{order:5}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
@@ -39,6 +39,10 @@ button,select,#map{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 .market{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px 22px}
 /* Trois mains sur une ligne : la rangée déborde de la grille, centrée. */
 @media(min-width:881px){.market.n3{width:min(1400px,94vw);justify-self:center;grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}}
+/* Quatre mains : deux lignes de deux, cartes plus basses. */
+@media(min-width:881px){.game.g4{--mw:max(520px,calc((100dvh - 530px)*1.43))}
+.market.n4{width:min(1400px,94vw);justify-self:center;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px}
+.n4 .hand h3{margin-bottom:5px}.n4 .card{min-height:92px;padding:5px 8px;gap:3px}.n4 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}}
 .hand h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:700 17px/1.2 "Zilla Slab",Georgia,serif}
 .hand h3 small{font:14px "Source Sans 3",sans-serif;color:var(--dim)}
 .hand h3 .dot{width:15px;height:15px;flex:none}
@@ -51,6 +55,7 @@ button,select,#map{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 .cost i{width:16px;height:16px;border-radius:50%;background:#e9b949;border:2px solid #a87b12}
 .act{display:flex;align-items:center;gap:5px;font-weight:700;font-size:15px;line-height:1.2}
 .act svg{width:20px;height:20px;flex:none;fill:currentColor}
+.acts{display:contents}
 .sep{font-style:italic;font-size:13px;color:#6d6a60}
 .toll{display:flex;align-items:center;gap:5px;font-size:13px;line-height:1.2;color:#55524a}
 .toll i{width:12px;height:12px;flex:none;border-radius:50%;border:1.5px solid #111}
@@ -105,7 +110,7 @@ td small.nb{font-size:12px;color:var(--dim);font-weight:400}
     <p>Installe tes colons sur l'archipel et prends le contrôle des îles. Seul contre l'IA ou à plusieurs sur le même écran, en une dizaine de minutes.</p>
   </div>
   <div class="bar">
-    <select id="mode" aria-label="Joueurs"><option value="1h1a">Toi contre 1 IA</option><option value="1h2a">Toi contre 2 IA</option><option value="2h">2 joueurs</option><option value="2h1a">2 joueurs contre 1 IA</option><option value="3h">3 joueurs</option></select>
+    <select id="mode" aria-label="Joueurs"><option value="1h1a">Toi contre 1 IA</option><option value="1h2a">Toi contre 2 IA</option><option value="1h3a">Toi contre 3 IA</option><option value="2h">2 joueurs</option><option value="2h1a">2 joueurs contre 1 IA</option><option value="2h2a">2 joueurs contre 2 IA</option><option value="3h">3 joueurs</option><option value="3h1a">3 joueurs contre 1 IA</option><option value="4h">4 joueurs</option></select>
     <select id="lvl" aria-label="Niveau de l'IA"><option value="forte">IA forte</option><option value="moyenne">IA moyenne</option><option value="facile">IA facile</option></select>
     <select id="carte" aria-label="Carte"></select>
     <select id="toll" aria-label="Péage"><option value="full">Avec péage</option><option value="off">Sans péage</option></select>
@@ -125,11 +130,11 @@ td small.nb{font-size:12px;color:var(--dim);font-weight:400}
   <h2>Règles</h2>
   <div>
     <h3>But</h3>
-    <p>Avoir le plus de points quand chacun a joué toutes ses cartes : 12 cartes à deux joueurs, 9 à trois.</p>
+    <p>Avoir le plus de points quand chacun a joué toutes ses cartes : 12 cartes à deux joueurs, 9 à trois, 8 à quatre.</p>
     <h3>Carte : <span id="r-map"></span></h3>
     <p id="r-desc"></p>
     <h3>Mise en place</h3>
-    <p>Chacun pose 3 colons au Port, <span id="r-where"></span>, puis reçoit 8 pièces et 3 cartes, qu'il garde face visible devant lui. <span id="r-port"></span> Chaque joueur dispose de 14 colons et de 3 comptoirs. Le premier joueur est tiré au sort.</p>
+    <p>Chacun pose 3 colons au Port, <span id="r-where"></span>, puis reçoit 8 pièces et 3 cartes, qu'il garde face visible devant lui. <span id="r-port"></span> Chaque joueur dispose de 14 colons et de 3 comptoirs. Le premier joueur est tiré au sort. Le paquet compte <span id="r-deck"></span> cartes.</p>
     <h3>Tour de jeu</h3>
     <p>Joue une seule carte, choisie parmi les tiennes ou parmi celles d'un adversaire. Paie-la si besoin, applique son action, puis garde-la pour sa marchandise, même si l'action n'a rien donné. Le propriétaire de la carte jouée en pioche aussitôt une autre.</p>
     <h3>Paiements</h3>
@@ -209,6 +214,10 @@ const BASE=[['R3','bois'],['R3','sel'],['R3','epices'],['R3','bois'],['R3','perl
   ['R2','sel'],['N2','ambre'],
   ['R2|N3','bois'],['R2|N3','epices'],['F|R3','perles'],['R1|N2','sel'],
   ['R1+N2','ambre'],['R1+N2','bois'],['N2+F','perles']];
+/* Cartes ajoutées à quatre joueurs : 4 × 8 cartes jouées + 4 × 3 en main = 44, le compte juste, comme 36 à trois. */
+const EXTRA4=[['R3','bois'],['N3','bois'],['R2','sel'],['N3','sel'],['R2','epices'],['F','epices'],['N2','perles'],['R1+N2','ambre']];
+/* Cartes que chacun joue, selon le nombre de joueurs. */
+const TARGET={2:12,3:9,4:8};
 /* Cartes de l'archipel. isl : [nom, marchandise, sous-titre au-dessus (1) ou au-dessous (0)] ; une marchandise vient
    d'une île au plus, sinon elle n'a pas de péage. hex : [colonne, rangée, île, nom, article] ; les rangées impaires
    sont décalées d'une demi-colonne. Toutes les cartes tiennent dans la même grille (colonnes 0 à 6,5, rangées 0 à 4),
@@ -261,6 +270,8 @@ function useMap(id){
   for(let m=0;m<NR;m++)for(let a=0;a<NR;a++)for(let b=0;b<NR;b++)if(D[a][m]+D[m][b]<D[a][b])D[a][b]=D[a][m]+D[m][b];
 }
 useMap('base');
+/* Paquet de la carte en cours, pour n joueurs. */
+const deckSpec=n=>n===4?SPEC.concat(EXTRA4):SPEC;
 /* Nom d'une région avec son article, précédé de « à » (contracté) ou d'une autre préposition : « aux Vignes (Cœur) », « vers le Port ». */
 const loc=(r,prep='')=>{const h=R[r],a=h.a;
   const s=prep==='à'?(a==='le'?'au ':a==='les'?'aux ':a==='la'?'à la ':"à l'"):(prep?prep+' ':'')+(a==="l'"?a:a+' ');
@@ -271,9 +282,9 @@ const mk=(code,g,id)=>{
   return {id,op:code.includes('+')?'and':'one',a:code.split('+').map(pa),g};
 };
 const opts=c=>c.op==='or'?[c.a,c.b]:[c.a];
-const PL=[{hn:'Vert',name:'IA Verte',color:'#2a9d5c',tx:'#fff'},{hn:'Noir',name:'IA Noire',color:'#23272b',tx:'#fff'},{hn:'Blanc',name:'IA Blanche',color:'#f6f3ec',tx:'#111'}];
+const PL=[{hn:'Vert',name:'IA Verte',color:'#2a9d5c',tx:'#fff'},{hn:'Noir',name:'IA Noire',color:'#23272b',tx:'#fff'},{hn:'Blanc',name:'IA Blanche',color:'#f6f3ec',tx:'#111'},{hn:'Violet',name:'IA Violette',color:'#8b45d6',tx:'#fff'}];
 /* Modes de partie : une entrée par place, 1 = IA. Le joueur humain seul s'appelle « Toi ». */
-const MODES={'1h1a':[0,1],'1h2a':[0,1,1],'2h':[0,0],'2h1a':[0,0,1],'3h':[0,0,0]};
+const MODES={'1h1a':[0,1],'1h2a':[0,1,1],'1h3a':[0,1,1,1],'2h':[0,0],'2h1a':[0,0,1],'2h2a':[0,0,1,1],'3h':[0,0,0],'3h1a':[0,0,0,1],'4h':[0,0,0,0]};
 
 let G=null,timer=null,kbd=null,promptKey='',promptT=0;
 const $=id=>document.getElementById(id);
@@ -282,10 +293,10 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 function newGame(mode,level,toll,map){
   clearTimeout(timer);useMap(map);
   const ais=MODES[mode]||MODES['1h1a'],n=ais.length,solo=ais.filter(a=>!a).length===1;
-  G={n,mode,solo,level,toll,map:MAP,target:n===2?12:9,cur:Math.floor(Math.random()*n),over:false,log:[],flash:[],
+  G={n,mode,solo,level,toll,map:MAP,target:TARGET[n],cur:Math.floor(Math.random()*n),over:false,log:[],flash:[],
     players:PL.slice(0,n).map((d,j)=>({name:ais[j]?d.name:solo?'Toi':d.hn,ai:!!ais[j],coins:COINS,goods:Object.fromEntries(GK.map(g=>[g,0])),supply:11,cities:3,picks:0})),
     units:R.map(()=>Array(n).fill(0)),city:R.map(()=>Array(n).fill(0)),
-    deck:shuffle(SPEC.map(([c,g],id)=>mk(c,g,id))),market:[],ui:{mode:'pick'}};
+    deck:shuffle(deckSpec(n).map(([c,g],id)=>mk(c,g,id))),market:[],ui:{mode:'pick'}};
   G.first=G.cur;G.order='rich';G.tie='table';
   G.units[START]=Array(n).fill(3);
   deal(G);
@@ -595,7 +606,7 @@ function cardHTML(card,i,Q){
   const cost=q.c?'<i></i>'.repeat(q.c)+`<span class="sr">Coût : ${coins(q.c)}.</span>`:'Gratuit';
   /* Pastille : celui à qui va le péage. Détail seulement s'il y a un péage : sinon, le titre de la main dit déjà qui l'on paie. */
   const toll=q.toll?`<span class="toll"><i style="background:${PL[q.ctl].color}"></i>${q.sale?`dont ${q.toll} de péage`:'péage'}<span class="sr"> à ${G.players[q.ctl].name}, qui contrôle ${ISL[ORIG[card.g]].n}</span></span>`:'';
-  return `<button class="card${hl?' hl':''}${poor&&!G.over?' poor':''}" data-i="${i}" ${me&&!poor?'':'disabled'}><span class="cost">${cost}</span>${toll}${acts}${goodChip(card.g)}</button>`;
+  return `<button class="card${hl?' hl':''}${poor&&!G.over?' poor':''}" data-i="${i}" ${me&&!poor?'':'disabled'}><span class="cost">${cost}</span>${toll}<span class="acts">${acts}</span>${goodChip(card.g)}</button>`;
 }
 /* Une main par joueur, toujours dans l'ordre de la table. */
 function handsHTML(){
@@ -663,13 +674,16 @@ function renderMap(){
     /* Pastille du contrôleur de l'île : liseré clair pour rester visible sur la mer, même en noir. */
     if(o>=0)h+=`<circle class="idot" data-i="${i}" cx="${x}" cy="${y-.14}" r=".19" fill="${col(o)}" stroke="#e6f4f7" stroke-width=".05"><title>Île ${I.n} contrôlée par ${G.players[o].name}</title></circle>`;
   });
-  const slots=G.n===2?(k>1?[[-.36,.14],[.36,.14]]:[[-.32,.14],[.32,.14]]):k>1?[[-.42,0],[.42,0],[0,.52]]:[[-.38,.02],[.38,.02],[0,.46]];
+  /* À quatre, deux rangs de deux pions, un peu plus petits. */
+  const four=G.n===4,ku=four?(k>1?1.25:.88):k;
+  const slots=four?(k>1?[[-.42,-.08],[.42,-.08],[-.42,.52],[.42,.52]]:[[-.38,-.08],[.38,-.08],[-.38,.5],[.38,.5]]):G.n===2?(k>1?[[-.36,.14],[.36,.14]]:[[-.32,.14],[.32,.14]]):k>1?[[-.42,0],[.42,0],[0,.52]]:[[-.38,.02],[.38,.02],[0,.46]];
   R.forEach(r=>{
     for(let q=0;q<G.n;q++){
       const n=G.units[r.k][q],c=G.city[r.k][q];if(!n&&!c)continue;
       const sx=r.x+slots[q][0],sy=r.y+slots[q][1];
-      if(c){const cy=n?sy-.34*k:sy;h+=`<path transform="translate(${sx} ${cy}) scale(${k})" d="M-.17 .12v-.16l.17-.15.17.15v.16z" fill="${col(q)}" stroke="#111" stroke-width=".035" stroke-linejoin="round"/>`}
-      if(n)h+=`<circle cx="${sx}" cy="${sy}" r="${.23*k}" fill="${col(q)}" stroke="#111" stroke-width=".04"/><text x="${sx}" y="${sy+.09*k}" font-size="${.26*k}" font-weight="700" text-anchor="middle" fill="${PL[q].tx}" font-family="Source Sans 3,sans-serif">${n}</text>`;
+      /* À quatre, un comptoir accompagné de colons est plus petit et décalé vers le centre, pour ne cacher aucun nombre. */
+      if(c){const aside=four&&n,cx=aside?sx-Math.sign(slots[q][0])*.23:sx,cy=aside?sy-.17*ku:n?sy-.34*k:sy;h+=`<path transform="translate(${cx} ${cy}) scale(${aside?ku*.72:ku})" d="M-.17 .12v-.16l.17-.15.17.15v.16z" fill="${col(q)}" stroke="#111" stroke-width=".035" stroke-linejoin="round"/>`}
+      if(n)h+=`<circle cx="${sx}" cy="${sy}" r="${.23*ku}" fill="${col(q)}" stroke="#111" stroke-width=".04"/><text x="${sx}" y="${sy+.09*ku}" font-size="${.26*ku}" font-weight="700" text-anchor="middle" fill="${PL[q].tx}" font-family="Source Sans 3,sans-serif">${n}</text>`;
     }
   });
   /* Cases jouables : contour or (ou blanc pour la case de départ choisie) sur un trait sombre, lisible sur toutes les îles. */
@@ -760,7 +774,7 @@ const KEY='cabotage-partie-v2';
 function save(){try{localStorage.setItem(KEY,G.ui.snap||JSON.stringify(G))}catch(e){}}
 function render(){
   renderMap();renderPrompt();renderPlayers();
-  $('market').innerHTML=handsHTML();$('market').classList.toggle('n3',G.n===3);
+  $('market').innerHTML=handsHTML();$('market').className=`market n${G.n}`;document.querySelector('.game').classList.toggle('g4',G.n===4);
   $('log').innerHTML=G.log.slice(0,40).map(l=>`<li>${l.t}</li>`).join('');
   /* Au clavier, garder le focus sur la carte (même région si encore jouable), sinon sur le premier bouton de la consigne. */
   if(kbd!=null){const m=$('map'),el=m.querySelector(`[data-r="${kbd}"][tabindex]`)||m.querySelector('[data-r][tabindex]');
@@ -802,6 +816,7 @@ $('new').addEventListener('click',()=>fresh());
 /* Règles qui dépendent de la carte : description, Port, origine des marchandises, paquet. */
 const ART={bois:'le bois',epices:'les épices',perles:'les perles',sel:'le sel',ambre:"l'ambre"};
 function rules(){
+  const spec=deckSpec(G.n);$('r-deck').textContent=G.n===4?`${spec.length}, dont ${EXTRA4.length} ajoutées à quatre joueurs`:spec.length;
   const M=MAPS[MAP],pi=R[START].i,alone=R.filter(h=>h.i===pi).length===1,none=GK.filter(g=>ORIG[g]<0);
   $('r-map').textContent=M.n;
   const txt=([c,g])=>{const k=mk(c,g,0);return (k.op==='or'?stepTxt(k.a[0])+' ou '+stepTxt(k.b[0]):k.a.map(stepTxt).join(' puis '))+` (${GOODS[g].n.toLowerCase()})`};
@@ -813,7 +828,7 @@ function rules(){
   $('r-none').textContent=none.map(g=>` ou si la marchandise n'a pas d'île (${ART[g]})`).join('');
   $('gt').innerHTML=GK.map(g=>{
   /* Paliers affichés jusqu'au nombre de cartes de la marchandise : au-delà, inatteignables. */
-  const t=GOODS[g].tab,nc=SPEC.filter(s=>s[1]===g).length,steps=[];
+  const t=GOODS[g].tab,nc=spec.filter(s=>s[1]===g).length,steps=[];
   for(let c=1;c<=Math.min(nc,t.length-1);c++)if(t[c]>t[c-1])steps.push(`${c} → ${t[c]}`);
   return `<div>${goodChip(g,`${GOODS[g].n} (${nc} cartes, ${ORIG[g]<0?'sans île':ISL[ORIG[g]].n})`)}<span>${steps.join(' · ')}</span></div>`;
 }).join('');

@@ -1,7 +1,7 @@
 // Avantage de place : N IA identiques jouent l'une contre l'autre ; on compte les victoires par place.
 // Usage : node tools/seats.js index.html <joueurs> <parties> [péage off|full] [ordre rich|richf|snake|alt|token|poor] [cartes par joueur] [niveau] [budget_ms]
-// Valeurs par défaut = le jeu : péage full, ordre rich, 12 cartes à 2 joueurs et 9 à 3, IA forte, 700 ms.
-// Place 0 = A (joue la première carte), 1 = B, 2 = C.
+// Valeurs par défaut = le jeu : péage full, ordre rich, 12 cartes à 2 joueurs, 9 à 3 et 8 à 4, IA forte, 700 ms.
+// Place 0 = A (joue la première carte), 1 = B, 2 = C, 3 = D.
 // Variables d'environnement :
 //   TIE    départage pour les ordres poor/rich : table (défaut, celui du jeu) | token | score | last ;
 //   ROUNDS nombre exact de simulations par coup de l'IA forte, à la place du budget en ms :
@@ -12,19 +12,19 @@ const fs=require('fs');
 if(process.env.SEED){let a=+process.env.SEED>>>0;Math.random=()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 const html=fs.readFileSync(process.argv[2],'utf8');
 const code=html.slice(html.indexOf('const S3'),html.indexOf('/* ---------- déroulement'));
-const L=new Function(code+';useMap(process.env.MAP||"base");return {R,START,SPEC,mk,shuffle,GK,aiPlan,doM,scoreAll,pay,seat,deal,refill,HAND,COINS};')();
+const L=new Function(code+';useMap(process.env.MAP||"base");return {R,START,SPEC,mk,shuffle,GK,aiPlan,doM,scoreAll,pay,seat,deal,refill,HAND,COINS,TARGET,deckSpec};')();
 
 const [,,,np,N,toll='full',order='rich',tgt,level='forte',budget='700']=process.argv;
-const n=+np,target=tgt?+tgt:(n===2?12:9),rounds=+process.env.ROUNDS||0;
+const n=+np,target=tgt?+tgt:L.TARGET[n],rounds=+process.env.ROUNDS||0;
 // Au-delà, la pioche ne suffit plus à garder les mains pleines jusqu'à la fin.
-if(!(n>=2&&n<=3)||!(target>0)||n*(target+L.HAND)>L.SPEC.length||!['snake','alt','token','poor','rich','richf'].includes(order)||!['off','full'].includes(toll)){
+if(!(n>=2&&n<=4)||!(target>0)||n*(target+L.HAND)>L.deckSpec(n).length||!['snake','alt','token','poor','rich','richf'].includes(order)||!['off','full'].includes(toll)){
   console.error(`Paramètres invalides : ${n} joueurs × ${target} cartes, ordre=${order}, péage=${toll}`);process.exit(1)}
 
 function play(){
   const s={n,toll,budget:+budget,rounds,order,tie:process.env.TIE||'table',first:0,target,
     players:Array.from({length:n},()=>({coins:L.COINS,goods:Object.fromEntries(L.GK.map(g=>[g,0])),supply:11,cities:3,picks:0})),
     units:L.R.map(()=>Array(n).fill(0)),city:L.R.map(()=>Array(n).fill(0)),
-    deck:L.shuffle(L.SPEC.map(([c,g],id)=>L.mk(c,g,id))),market:[]};
+    deck:L.shuffle(L.deckSpec(n).map(([c,g],id)=>L.mk(c,g,id))),market:[]};
   s.units[L.START]=Array(n).fill(3);L.deal(s);
   let last=-1,ties=0,dbl=0;
   while(s.players.some(P=>P.picks<s.target)){
@@ -45,7 +45,7 @@ function play(){
 
 const wins=Array(n).fill(0),sum=Array(n).fill(0);let ties=0,last=-1,cties=0,dbl=0;
 for(let g=0;g<+N;g++){const r=play();if(r.tie)ties++;else wins[r.w]++;r.tot.forEach((t,p)=>sum[p]+=t);last=r.last;cties+=r.ties;dbl+=r.dbl}
-const L3='ABC';
+const L3='ABCD';
 console.log(`${n} joueurs, ${target} cartes, ordre=${order}${['poor','rich'].includes(order)?`, départage=${process.env.TIE||'table'}`:''}, péage=${toll}, ${rounds?`${rounds} simulations/coup`:`${budget} ms/coup`}${process.env.SEED?`, graine ${process.env.SEED}`:''}, ${N} parties (dernière carte : ${L3[last]})`
  +` | victoires ${wins.map((w,p)=>`${L3[p]} ${w} (${(100*w/N).toFixed(1)} %)`).join(', ')}${ties?`, égalités parfaites ${ties}`:''}`
  +` | score moyen ${sum.map((x,p)=>`${L3[p]} ${(x/N).toFixed(1)}`).join(', ')}`
