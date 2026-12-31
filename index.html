@@ -137,6 +137,7 @@ td small.nb{font-size:12px;color:var(--dim);font-weight:400}
     <p>Chacun pose 3 colons au Port, <span id="r-where"></span>, puis reçoit 8 pièces et 3 cartes, qu'il garde face visible devant lui. <span id="r-port"></span> Chaque joueur dispose de 14 colons et de 3 comptoirs. Le premier joueur est tiré au sort. Le paquet compte <span id="r-deck"></span> cartes.</p>
     <h3>Tour de jeu</h3>
     <p>Joue une seule carte, choisie parmi les tiennes ou parmi celles d'un adversaire. Paie-la si besoin, applique son action, puis garde-la pour sa marchandise, même si l'action n'a rien donné. Le propriétaire de la carte jouée en pioche aussitôt une autre.</p>
+    <p>Une main de 3 cartes contient toujours au moins un <b>Naviguer</b> : si tes deux autres cartes n'en ont pas, tu pioches la prochaine carte qui permet de naviguer, tant qu'il en reste. C'est aussi vrai à la mise en place.</p>
     <h3>Paiements</h3>
     <ul>
       <li><b>La carte</b> : une carte à toi est gratuite. Une carte d'un adversaire coûte 2 pièces, que tu lui verses.</li>
@@ -359,9 +360,16 @@ function scoreAll(s){
 }
 
 /* Mains : s.market est la liste des cartes visibles, card.o est leur propriétaire. */
-function deal(s){s.market=[];for(let k=0;k<HAND;k++)for(let p=0;p<s.n;p++)s.market.push({...s.deck.shift(),o:p})}
+const has=(c,k)=>c.a.some(x=>x.k===k)||!!(c.b&&c.b.some(x=>x.k===k));
+/* Pioche du joueur o, qui a déjà les cartes rest : si sa main se complète sans Naviguer, il prend le prochain Naviguer de la pioche,
+   s'il en reste. Sinon, une partie sur deux à 2 joueurs laisse quelqu'un trois tours de suite sans pouvoir bouger avec ses cartes. */
+function draw(s,o,rest){
+  const j=rest.length>=HAND-1&&!rest.some(c=>has(c,'N'))?s.deck.findIndex(c=>has(c,'N')):0;
+  return {...s.deck.splice(Math.max(j,0),1)[0],o};
+}
+function deal(s){s.market=[];for(let k=0;k<HAND;k++)for(let p=0;p<s.n;p++)s.market.push(draw(s,p,s.market.filter(c=>c.o===p)))}
 /* La carte i vient d'être jouée : son propriétaire, et non celui qui l'a jouée, en pioche une autre à la même place. */
-function refill(s,i){const o=s.market[i].o;if(s.deck.length)s.market[i]={...s.deck.shift(),o};else s.market.splice(i,1)}
+function refill(s,i){const o=s.market[i].o;if(s.deck.length)s.market[i]=draw(s,o,s.market.filter((c,j)=>c.o===o&&j!==i));else s.market.splice(i,1)}
 /* Prix de chaque carte pour le joueur p. sale : au propriétaire (seller) d'une carte adverse ; toll : au contrôleur adverse (ctl)
    de l'île d'origine, sauf si s.toll vaut 'off'. Pour une carte à soi, on ne paie que ce qu'on peut : il y a toujours un coup jouable. */
 function prices(s,p){
